@@ -1,7 +1,7 @@
 import RCMMShared
 import SwiftUI
 
-/// 行内状态标记。就绪、系统与停用保持安静；只有需要处理的同步中、警告和失败使用着色胶囊。
+/// 行内状态标记。就绪、系统与停用保持安静；只有需要处理的同步中、警告和失败使用带底色的状态标记。
 struct FinderMenuStatusBadge: View {
     let summary: FinderMenuEntrySummary
 
@@ -21,17 +21,17 @@ struct FinderMenuStatusBadge: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: FinderMenuStatusStyle.symbol(for: summary.statusKind))
-                .font(.system(size: 9, weight: .bold))
+                .font(RCMMFont.smallIcon)
 
             Text(summary.statusText)
                 .font(RCMMFont.badge)
         }
         .foregroundStyle(isQuiet ? RCMMColor.textMuted : tint)
-        .padding(.horizontal, isQuiet ? 3 : 7)
-        .padding(.vertical, 3)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 4)
         .background(
-            Capsule()
-                .fill(isQuiet ? Color.clear : tint.opacity(0.12))
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(isQuiet ? Color.clear : tint.opacity(0.08))
         )
         .fixedSize()
         .help(summary.statusDetail ?? summary.statusText)

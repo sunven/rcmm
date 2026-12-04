@@ -20,7 +20,7 @@ struct SelectAppsStepView: View {
                     .font(RCMMFont.pageTitle)
                     .foregroundStyle(RCMMColor.textPrimary)
 
-                Text("选中的应用会加入 Finder 右键菜单，之后可以在设置中调整顺序。")
+                Text("选中的应用会加入 Finder 右键菜单，之后可以在设置中调整顺序")
                     .font(RCMMFont.secondary)
                     .foregroundStyle(RCMMColor.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -36,7 +36,7 @@ struct SelectAppsStepView: View {
                 emptySubtitle: "仅显示 /Applications 和 ~/Applications 中的应用"
             )
 
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Text("已选择 \(selectedAppIds.count) 个应用")
                     .font(RCMMFont.caption)
                     .monospacedDigit()
@@ -46,7 +46,7 @@ struct SelectAppsStepView: View {
 
                 Text("已添加的应用会保留")
                     .font(RCMMFont.caption)
-                    .foregroundStyle(RCMMColor.textFaint)
+                    .foregroundStyle(RCMMColor.textMuted)
             }
         }
         .task {

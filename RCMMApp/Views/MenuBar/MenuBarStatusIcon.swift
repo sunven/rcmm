@@ -14,6 +14,7 @@ struct MenuBarStatusIcon: View {
 
     var body: some View {
         statusImage
+            .accessibilityLabel("rcmm：\(status.statusDescription)")
     }
 
     @ViewBuilder
@@ -23,13 +24,13 @@ struct MenuBarStatusIcon: View {
             Image(systemName: "contextualmenu.and.cursorarrow")
         case .otherBuildEnabled, .otherInstallationEnabled:
             Image(systemName: "exclamationmark.circle.fill")
-                .foregroundStyle(.orange)
+                .foregroundStyle(RCMMColor.warning)
         case .unknown:
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.yellow)
+                .foregroundStyle(RCMMColor.warning)
         case .disabled:
             Image(systemName: "xmark.circle.fill")
-                .foregroundStyle(.red)
+                .foregroundStyle(RCMMColor.error)
         }
     }
 }

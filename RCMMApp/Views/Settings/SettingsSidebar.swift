@@ -12,14 +12,14 @@ struct SettingsSidebar: View {
             productHeader
 
             navGroup("菜单", destinations: menuDestinations)
-                .padding(.top, 18)
+                .padding(.top, 24)
 
             navGroup("应用", destinations: appDestinations)
-                .padding(.top, 18)
+                .padding(.top, 24)
 
             Spacer(minLength: 0)
         }
-        .frame(width: 192)
+        .frame(width: RCMMLayout.sidebarWidth)
         .background(RCMMColor.window)
         .overlay(alignment: .trailing) {
             RCMMDivider(axis: .vertical)
@@ -27,14 +27,14 @@ struct SettingsSidebar: View {
     }
 
     private var productHeader: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
                 .interpolation(.high)
-                .frame(width: 28, height: 28)
-                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .frame(width: 32, height: 32)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text("rcmm")
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
                     .foregroundStyle(RCMMColor.textPrimary)
@@ -48,12 +48,12 @@ struct SettingsSidebar: View {
     }
 
     private func navGroup(_ title: String, destinations: [SettingsDestination]) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(RCMMFont.caption)
-                .foregroundStyle(RCMMColor.textFaint)
+                .foregroundStyle(RCMMColor.textMuted)
                 .padding(.horizontal, 16)
-                .padding(.bottom, 4)
+                .padding(.bottom, 8)
 
             ForEach(destinations) { destination in
                 SidebarNavRow(
@@ -76,24 +76,24 @@ private struct SidebarNavRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 9) {
+            HStack(spacing: 8) {
                 Image(systemName: destination.systemImage)
-                    .font(.system(size: 13, weight: .medium))
-                    .frame(width: 18)
+                    .font(RCMMFont.icon)
+                    .frame(width: 20)
 
                 Text(destination.title)
-                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                    .font(.system(size: 13, weight: isSelected ? .medium : .regular))
 
                 Spacer(minLength: 0)
             }
             .foregroundStyle(isSelected ? RCMMColor.accentText : RCMMColor.textSecondary)
-            .padding(.horizontal, 10)
-            .frame(height: 30)
+            .padding(.horizontal, 12)
+            .frame(height: 36)
             .background(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(backgroundColor)
             )
-            .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 8)
@@ -106,7 +106,7 @@ private struct SidebarNavRow: View {
             return RCMMColor.accentSoft
         }
         if isHovered {
-            return Color.primary.opacity(0.05)
+            return RCMMColor.hover
         }
         return .clear
     }

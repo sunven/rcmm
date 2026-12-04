@@ -3,6 +3,7 @@ import SwiftUI
 import os.log
 
 struct OnboardingFlowView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(ApplicationDiscoveryCoordinator.self) private var applicationDiscovery
     @Environment(AppFlowCoordinator.self) private var appFlowCoordinator
     @Environment(AppCoordinator.self) private var appCoordinator
@@ -21,8 +22,8 @@ struct OnboardingFlowView: View {
     var body: some View {
         VStack(spacing: 0) {
             OnboardingStepIndicator(currentStep: currentStep)
-                .padding(.top, 18)
-                .padding(.bottom, 14)
+                .padding(.top, 20)
+                .padding(.bottom, 16)
 
             RCMMDivider()
 
@@ -35,8 +36,9 @@ struct OnboardingFlowView: View {
 
             bottomBar
         }
-        .frame(width: 480, height: 500)
+        .frame(width: RCMMLayout.onboardingSize.width, height: RCMMLayout.onboardingSize.height)
         .background(RCMMColor.window)
+        .tint(RCMMColor.accent)
         .onDisappear {
             verification.leave()
         }
@@ -113,15 +115,21 @@ struct OnboardingFlowView: View {
         } else {
             switch currentStep {
             case .enableExtension:
-                EnableExtensionStepView(
-                    isExtensionEnabled: $isExtensionEnabled,
-                    autoAdvanceWhenEnabled: autoAdvanceWhenExtensionEnabled,
-                    onNext: { advanceFromExtensionStep() }
-                )
+                ScrollView {
+                    EnableExtensionStepView(
+                        isExtensionEnabled: $isExtensionEnabled,
+                        autoAdvanceWhenEnabled: autoAdvanceWhenExtensionEnabled,
+                        onNext: { advanceFromExtensionStep() }
+                    )
+                    .padding(.bottom, 20)
+                }
             case .selectApps:
                 SelectAppsStepView(selectedAppIds: $selectedAppIds, didPreselectApps: $didPreselectApps)
             case .verify:
-                VerifyStepView(launchAtLogin: $launchAtLogin, verification: verification)
+                ScrollView {
+                    VerifyStepView(launchAtLogin: $launchAtLogin, verification: verification)
+                        .padding(.bottom, 20)
+                }
             }
         }
     }
@@ -129,7 +137,7 @@ struct OnboardingFlowView: View {
     // MARK: - 完成确认视图
 
     private var completionConfirmationView: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             Spacer()
 
             Image(systemName: "checkmark.circle.fill")
@@ -171,7 +179,7 @@ struct OnboardingFlowView: View {
     }
 
     private func advanceToStep(_ step: OnboardingStep) {
-        withAnimation(.easeInOut(duration: 0.25)) {
+        withAnimation(reduceMotion ? nil : RCMMMotion.transition) {
             currentStep = step
         }
     }
@@ -233,7 +241,7 @@ struct OnboardingFlowView: View {
         }
 
         // 显示完成确认，短暂延迟后关闭窗口
-        withAnimation(.easeInOut(duration: 0.25)) {
+        withAnimation(reduceMotion ? nil : RCMMMotion.transition) {
             isCompleting = true
         }
 

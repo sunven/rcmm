@@ -65,7 +65,7 @@ struct AppPickerListView<EmptyAction: View>: View {
                     if let emptySubtitle {
                         Text(emptySubtitle)
                             .font(RCMMFont.caption)
-                            .foregroundStyle(RCMMColor.textFaint)
+                            .foregroundStyle(RCMMColor.textMuted)
                             .multilineTextAlignment(.center)
                     }
 
@@ -78,7 +78,7 @@ struct AppPickerListView<EmptyAction: View>: View {
 
                 if filteredGroups.isEmpty {
                     Spacer()
-                    VStack(spacing: 6) {
+                    VStack(spacing: 8) {
                         Text("没有匹配“\(query)”的应用")
                             .font(RCMMFont.secondary)
                             .foregroundStyle(RCMMColor.textMuted)
@@ -104,33 +104,7 @@ struct AppPickerListView<EmptyAction: View>: View {
     }
 
     private var searchField: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(RCMMColor.textFaint)
-
-            TextField("搜索应用", text: $query)
-                .textFieldStyle(.plain)
-                .font(RCMMFont.body)
-
-            if !query.isEmpty {
-                Button {
-                    query = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(RCMMColor.textFaint)
-                }
-                .buttonStyle(.plain)
-                .help("清除搜索")
-            }
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .background(
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(RCMMColor.surfaceSoft)
-        )
+        RCMMSearchField(prompt: "搜索应用", text: $query)
     }
 
     private var filteredGroups: [AppPickerGroup] {
@@ -152,19 +126,19 @@ struct AppPickerListView<EmptyAction: View>: View {
     private func appRow(for app: AppInfo) -> some View {
         let alreadyAdded = AppPickerItemMatcher.isAlreadyAdded(app, in: existingEntries)
 
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             Image(nsImage: NSWorkspace.shared.icon(forFile: app.path))
                 .resizable()
                 .frame(width: 24, height: 24)
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(app.name)
                     .font(RCMMFont.body)
                     .foregroundStyle(RCMMColor.textPrimary)
 
                 Text(app.path)
-                    .font(RCMMFont.caption)
-                    .foregroundStyle(RCMMColor.textFaint)
+                    .font(RCMMFont.code)
+                    .foregroundStyle(RCMMColor.textMuted)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -174,7 +148,7 @@ struct AppPickerListView<EmptyAction: View>: View {
             if alreadyAdded {
                 Text("已添加")
                     .font(RCMMFont.caption)
-                    .foregroundStyle(RCMMColor.textFaint)
+                    .foregroundStyle(RCMMColor.textMuted)
             } else {
                 Toggle("", isOn: Binding(
                     get: { selectedAppIds.contains(app.id) },
@@ -191,7 +165,8 @@ struct AppPickerListView<EmptyAction: View>: View {
                 .accessibilityLabel("选择 \(app.name)")
             }
         }
-        .padding(.vertical, 2)
+        .frame(minHeight: 44)
+        .padding(.vertical, 4)
         .contentShape(Rectangle())
     }
 }

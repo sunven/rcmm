@@ -36,24 +36,25 @@ struct FinderMenuRow<Icon: View, Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             icon
-                .frame(width: 26, height: 26)
+                .frame(width: 28, height: 28)
                 .saturation(isUnavailable ? 0 : (isEnabled ? 1 : 0.25))
                 .opacity(isUnavailable ? 0.45 : (isEnabled ? 1 : 0.6))
-                .frame(width: 26)
+                .frame(width: 28)
 
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     Text(title)
                         .font(RCMMFont.rowTitle)
                         .foregroundStyle(isEnabled ? RCMMColor.textPrimary : RCMMColor.textMuted)
                         .lineLimit(1)
+                        .help(title)
 
                     if hasUnsavedChanges {
                         Circle()
                             .fill(RCMMColor.accent)
-                            .frame(width: 5, height: 5)
+                            .frame(width: 4, height: 4)
                             .help("有未保存的修改")
                     }
                 }
@@ -70,6 +71,7 @@ struct FinderMenuRow<Icon: View, Trailing: View>: View {
             Spacer(minLength: 8)
 
             FinderMenuStatusBadge(summary: summary)
+                .frame(width: 80, alignment: .trailing)
 
             if let onToggle {
                 Toggle("", isOn: Binding(
@@ -85,7 +87,7 @@ struct FinderMenuRow<Icon: View, Trailing: View>: View {
 
             trailing
         }
-        .frame(minHeight: 42)
+        .frame(minHeight: RCMMLayout.rowHeight)
         .contentShape(Rectangle())
     }
 }

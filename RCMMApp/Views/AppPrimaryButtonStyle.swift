@@ -1,75 +1,52 @@
-import AppKit
 import SwiftUI
 
 struct AppPrimaryButtonStyle: ButtonStyle {
     @Environment(\.controlSize) private var controlSize
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.isFocused) private var isFocused
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovered = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(isEnabled ? Color.white : RCMMColor.textMuted)
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(isEnabled ? RCMMColor.onAccent : RCMMColor.textMuted)
             .padding(.horizontal, horizontalPadding)
-            .padding(.vertical, verticalPadding)
-            .background(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .frame(minHeight: height)
+            .background {
+                RoundedRectangle(cornerRadius: RCMMLayout.controlRadius, style: .continuous)
                     .fill(backgroundColor(isPressed: configuration.isPressed))
-            )
-            .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .scaleEffect(configuration.isPressed && isEnabled ? 0.98 : 1)
-            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: RCMMLayout.controlRadius + 2, style: .continuous)
+                    .strokeBorder(isFocused ? RCMMColor.accent : .clear, lineWidth: 2)
+                    .padding(-4)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: RCMMLayout.controlRadius, style: .continuous))
+            .onHover { isHovered = $0 }
+            .animation(reduceMotion ? nil : RCMMMotion.feedback, value: configuration.isPressed)
     }
 
     private var horizontalPadding: CGFloat {
         switch controlSize {
-        case .mini:
-            return 8
-        case .small:
-            return 10
-        case .regular:
-            return 14
-        case .large:
-            return 18
-        @unknown default:
-            return 14
+        case .mini: return 8
+        case .small: return 12
+        case .large, .extraLarge: return 20
+        default: return 16
         }
     }
 
-    private var verticalPadding: CGFloat {
+    private var height: CGFloat {
         switch controlSize {
-        case .mini:
-            return 4
-        case .small:
-            return 5
-        case .regular:
-            return 7
-        case .large:
-            return 9
-        @unknown default:
-            return 7
-        }
-    }
-
-    private var cornerRadius: CGFloat {
-        switch controlSize {
-        case .mini:
-            return 5
-        case .small:
-            return 6
-        case .regular:
-            return 7
-        case .large:
-            return 8
-        @unknown default:
-            return 7
+        case .mini: return 24
+        case .small: return 28
+        case .large, .extraLarge: return 40
+        default: return 32
         }
     }
 
     private func backgroundColor(isPressed: Bool) -> Color {
-        guard isEnabled else {
-            return Color.primary.opacity(0.08)
-        }
-
-        return isPressed ? RCMMColor.accent.opacity(0.82) : RCMMColor.accent
+        guard isEnabled else { return RCMMColor.surfaceSoft }
+        return isPressed || isHovered ? RCMMColor.accentPressed : RCMMColor.accent
     }
 }

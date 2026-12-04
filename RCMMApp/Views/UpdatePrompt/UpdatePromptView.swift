@@ -10,14 +10,14 @@ struct UpdatePromptView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
                     .interpolation(.high)
-                    .frame(width: 30, height: 30)
-                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .frame(width: 32, height: 32)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
 
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text("发现新版本 \(version)")
                         .font(RCMMFont.sheetTitle)
                         .foregroundStyle(RCMMColor.textPrimary)
@@ -55,7 +55,8 @@ struct UpdatePromptView: View {
             }
         }
         .padding(20)
-        .frame(width: 380, height: 220)
+        .frame(width: RCMMLayout.updateSize.width, height: RCMMLayout.updateSize.height)
         .background(RCMMColor.window)
+        .tint(RCMMColor.accent)
     }
 }

@@ -15,7 +15,7 @@ struct EnableExtensionStepView: View {
                     .font(RCMMFont.pageTitle)
                     .foregroundStyle(RCMMColor.textPrimary)
 
-                Text("\(PluginKitService.appDisplayName) 需要启用 Finder Sync 扩展，才会出现在右键菜单中。")
+                Text("\(PluginKitService.appDisplayName) 需要启用 Finder Sync 扩展，才会出现在右键菜单中")
                     .font(RCMMFont.secondary)
                     .foregroundStyle(RCMMColor.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -45,9 +45,9 @@ struct EnableExtensionStepView: View {
             }
 
             RCMMPanel(title: "启用后") {
-                benefitRow("Finder 右键菜单会显示你添加的应用和命令。")
-                benefitRow("扩展只读取 rcmm 的菜单配置，不会改动 Finder 本身。")
-                benefitRow("可随时在系统设置中关闭扩展，右键菜单立即恢复原样。")
+                benefitRow("Finder 右键菜单会显示你添加的应用和命令")
+                benefitRow("扩展只读取 rcmm 的菜单配置，不会改动 Finder 本身")
+                benefitRow("可随时在系统设置中关闭扩展")
             }
 
             HStack(spacing: 8) {
@@ -80,12 +80,8 @@ struct EnableExtensionStepView: View {
     }
 
     private func instructionRow(_ index: Int, _ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("\(index)")
-                .font(.system(size: 10, weight: .semibold, design: .rounded))
-                .foregroundStyle(RCMMColor.accentText)
-                .frame(width: 16, height: 16)
-                .background(Circle().fill(RCMMColor.accentSoft))
+        HStack(alignment: .center, spacing: 8) {
+            RCMMSequenceNumber(value: index)
 
             Text(text)
                 .font(RCMMFont.secondary)
@@ -95,10 +91,10 @@ struct EnableExtensionStepView: View {
     }
 
     private func benefitRow(_ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .center, spacing: 8) {
             Image(systemName: "checkmark")
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(RCMMColor.accentText)
+                .font(RCMMFont.smallIcon)
+                .foregroundStyle(RCMMColor.textMuted)
                 .frame(width: 16)
 
             Text(text)

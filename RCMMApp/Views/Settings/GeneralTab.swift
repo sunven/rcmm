@@ -17,7 +17,7 @@ struct GeneralTab: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 24) {
                 RCMMPageHeader(
                     title: "通用",
                     subtitle: "启动项、设置向导和 Finder 扩展维护"
@@ -28,7 +28,7 @@ struct GeneralTab: View {
                         .font(RCMMFont.body)
 
                     RCMMInlineMessage(
-                        isLoginItemEnabled ? "已启用：rcmm 将在开机时自动启动。" : "未启用：需要时可以从应用手动启动。",
+                        isLoginItemEnabled ? "已启用：rcmm 将在开机时自动启动" : "未启用：需要时可以从应用手动启动",
                         kind: isLoginItemEnabled ? .success : .neutral
                     )
 
@@ -60,7 +60,7 @@ struct GeneralTab: View {
                             .textSelection(.enabled)
                     }
 
-                    Text("如果 Finder 右键菜单刚更新或扩展状态异常，可以手动重启 Finder 让系统重新加载扩展。")
+                    Text("如果 Finder 右键菜单刚更新或扩展状态异常，可以手动重启 Finder 让系统重新加载扩展")
                         .font(RCMMFont.secondary)
                         .foregroundStyle(RCMMColor.textMuted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -107,7 +107,7 @@ struct GeneralTab: View {
                     }
                 }
             }
-            .padding(18)
+            .padding(RCMMLayout.pageInset)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RCMMColor.window)
@@ -160,7 +160,7 @@ struct GeneralTab: View {
                 }.value
                 try? await Task.sleep(for: .seconds(1))
                 healthMonitor.refresh()
-                maintenanceMessage = "Finder 已重启，可以回到 Finder 再试一次右键菜单。"
+                maintenanceMessage = "Finder 已重启，可以回到 Finder 再试一次右键菜单"
                 maintenanceMessageIsError = false
                 logger.info("Finder 已通过设置页手动重启")
             } catch {
@@ -183,7 +183,7 @@ struct GeneralTab: View {
         Task { @MainActor in
             do {
                 try await healthMonitor.activateCurrentFinderExtension()
-                maintenanceMessage = "已切换到当前版本扩展，Finder 右键菜单将只保留一份。"
+                maintenanceMessage = "已切换到当前版本扩展，Finder 右键菜单将只保留一份"
                 maintenanceMessageIsError = false
             } catch {
                 maintenanceMessage = "切换扩展失败：\(error.localizedDescription)"

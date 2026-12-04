@@ -6,6 +6,7 @@ struct ErrorBannerView: View {
     @Environment(AppCoordinator.self) private var appCoordinator
     @Environment(MenuConfigStore.self) private var configStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showAutoRepair = true
 
     /// 最多展示 3 条最近的错误，避免弹出窗口过高
@@ -28,19 +29,19 @@ struct ErrorBannerView: View {
                 actionBar
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: showAutoRepair)
+        .animation(reduceMotion ? nil : RCMMMotion.transition, value: showAutoRepair)
     }
 
     private func autoRepairBanner(message: String) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             Image(systemName: "wrench.and.screwdriver.fill")
-                .font(.system(size: 11, weight: .semibold))
+                .font(RCMMFont.smallIcon)
                 .foregroundStyle(RCMMColor.success)
-                .frame(width: 14)
+                .frame(width: 16, height: 16)
 
             Text(message)
                 .font(RCMMFont.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(RCMMColor.textMuted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .task {
@@ -51,17 +52,17 @@ struct ErrorBannerView: View {
     }
 
     private func errorRow(record: ErrorRecord) -> some View {
-        HStack(alignment: .top, spacing: 6) {
+        HStack(alignment: .top, spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 11, weight: .medium))
+                .font(RCMMFont.smallIcon)
                 .foregroundStyle(RCMMColor.error)
-                .frame(width: 14)
+                .frame(width: 16, height: 16)
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 if let context = record.context {
                     Text(context)
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(RCMMColor.textPrimary)
                 }
 
                 Text(record.message)
@@ -71,7 +72,7 @@ struct ErrorBannerView: View {
 
                 Text(recoveryAdvice(for: record))
                     .font(RCMMFont.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(RCMMColor.textMuted)
             }
             .lineLimit(nil)
             .fixedSize(horizontal: false, vertical: true)

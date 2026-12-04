@@ -16,7 +16,7 @@ struct CompositeCommandEditor: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .bottom, spacing: 8) {
                 RCMMField("名称") {
                     TextField("组合命令名称", text: $config.name)
@@ -44,12 +44,12 @@ struct CompositeCommandEditor: View {
             }
 
             if config.steps.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text("还没有步骤")
                         .font(RCMMFont.caption.weight(.semibold))
                         .foregroundStyle(RCMMColor.textSecondary)
 
-                    Text("添加第一个步骤后，Finder 会按这里的顺序执行。")
+                    Text("添加第一个步骤后，Finder 会按这里的顺序执行")
                         .font(RCMMFont.caption)
                         .foregroundStyle(RCMMColor.textMuted)
 
@@ -61,16 +61,17 @@ struct CompositeCommandEditor: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                 }
-                .padding(10)
+                .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
                         .fill(RCMMColor.surfaceSoft)
                 )
             } else {
-                VStack(spacing: 6) {
+                VStack(spacing: 8) {
                     ForEach(Array(config.steps.enumerated()), id: \.element.id) { index, step in
                         CompositeStepEditorRow(
+                            position: index + 1,
                             step: Binding(
                                 get: { config.steps.first { $0.id == step.id } ?? step },
                                 set: { value in
@@ -100,6 +101,7 @@ struct CompositeCommandEditor: View {
 }
 
 private struct CompositeStepEditorRow: View {
+    let position: Int
     @Binding var step: CompositeCommandStep
     let issues: [MenuEntryIssue]
     let canMoveUp: Bool
@@ -112,14 +114,16 @@ private struct CompositeStepEditorRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
+                RCMMSequenceNumber(value: position)
+
                 HStack(spacing: 4) {
                     Image(systemName: step.kind == .app ? "app" : "terminal")
-                        .font(.system(size: 10, weight: .medium))
+                        .font(RCMMFont.smallIcon)
                     Text(step.kind == .app ? "应用" : "Shell")
-                        .font(.system(size: 10, weight: .medium))
+                        .font(RCMMFont.smallIcon)
                 }
                 .foregroundStyle(RCMMColor.textMuted)
-                .frame(width: 46, alignment: .leading)
+                .frame(width: 56, alignment: .leading)
 
                 TextField("步骤名称", text: $step.name)
                     .textFieldStyle(.roundedBorder)
@@ -135,10 +139,11 @@ private struct CompositeStepEditorRow: View {
             }
 
             RCMMField("命令模板") {
-                TextField("命令模板", text: $step.commandTemplate)
+                TextField("命令模板", text: $step.commandTemplate, axis: .vertical)
+                    .lineLimit(2...4)
                     .textFieldStyle(.roundedBorder)
                     .controlSize(.small)
-                    .font(.system(.caption, design: .monospaced))
+                    .font(RCMMFont.code)
             }
 
             if step.kind == .app {
@@ -146,14 +151,14 @@ private struct CompositeStepEditorRow: View {
                     TextField("应用路径", text: Binding(get: { step.appPath ?? "" }, set: { step.appPath = $0.isEmpty ? nil : $0 }))
                         .textFieldStyle(.roundedBorder)
                         .controlSize(.small)
-                        .font(.system(.caption, design: .monospaced))
+                        .font(RCMMFont.code)
                 }
 
                 RCMMField("Bundle ID") {
                     TextField("Bundle ID", text: Binding(get: { step.bundleId ?? "" }, set: { step.bundleId = $0.isEmpty ? nil : $0 }))
                         .textFieldStyle(.roundedBorder)
                         .controlSize(.small)
-                        .font(.system(.caption, design: .monospaced))
+                        .font(RCMMFont.code)
                 }
             }
 
@@ -165,11 +170,8 @@ private struct CompositeStepEditorRow: View {
                 }
             }
         }
-        .padding(9)
-        .background(
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(RCMMColor.surfaceSoft)
-        )
+        .padding(.vertical, 12)
+        .overlay(alignment: .top) { RCMMDivider() }
     }
 
     private var stepsMenu: some View {
@@ -200,12 +202,14 @@ private struct CompositeStepEditorRow: View {
             Image(systemName: "ellipsis")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(RCMMColor.textMuted)
-                .frame(width: 20, height: 20)
+                .frame(width: 24, height: 24)
                 .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)
+        .tint(RCMMColor.textMuted)
         .menuIndicator(.hidden)
         .fixedSize()
         .help("步骤操作")
+        .accessibilityLabel("第 \(position) 步操作")
     }
 }

@@ -18,7 +18,7 @@ struct OnboardingStepIndicator: View {
     let currentStep: OnboardingStep
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             ForEach(OnboardingStep.allCases, id: \.rawValue) { step in
                 if step.rawValue > 0 {
                     Rectangle()
@@ -33,35 +33,38 @@ struct OnboardingStepIndicator: View {
     }
 
     private func stepView(for step: OnboardingStep) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             ZStack {
                 switch step.rawValue {
                 case ..<currentStep.rawValue:
                     Circle()
                         .fill(RCMMColor.accentSoft)
                     Image(systemName: "checkmark")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(RCMMFont.smallIcon)
                         .foregroundStyle(RCMMColor.accentText)
                 case currentStep.rawValue:
                     Circle()
                         .fill(RCMMColor.accent)
                     Text("\(step.rawValue + 1)")
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(RCMMColor.onAccent)
                 default:
                     Circle()
                         .stroke(RCMMColor.line, lineWidth: 1)
                     Text("\(step.rawValue + 1)")
-                        .font(.system(size: 10, weight: .medium, design: .rounded))
-                        .foregroundStyle(RCMMColor.textFaint)
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .foregroundStyle(RCMMColor.textMuted)
                 }
             }
-            .frame(width: 20, height: 20)
+            .frame(width: 24, height: 24)
 
             Text(step.title)
-                .font(.system(size: 11, weight: step == currentStep ? .semibold : .regular))
+                .font(.system(size: 12, weight: step == currentStep ? .semibold : .regular))
                 .foregroundStyle(step == currentStep ? RCMMColor.textPrimary : RCMMColor.textMuted)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("第 \(step.rawValue + 1) 步，\(step.title)")
+        .accessibilityValue(step == currentStep ? "当前步骤" : (step.rawValue < currentStep.rawValue ? "已完成" : "未完成"))
     }
 }
 

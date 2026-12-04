@@ -2,6 +2,7 @@ import RCMMShared
 import SwiftUI
 
 struct MenuConfigTab: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(SettingsDraftStore.self) private var drafts
     @Environment(AppCoordinator.self) private var appCoordinator
     @Environment(MenuConfigStore.self) private var configStore
@@ -19,8 +20,11 @@ struct MenuConfigTab: View {
     @State private var entryPendingDeletion: EntryDeletionRequest?
 
     private enum Layout {
+        static let listMinWidth: CGFloat = 380
+        static let inspectorMinWidth: CGFloat = 300
+        static let inspectorMaxWidth: CGFloat = 336
         static let rowInsets = EdgeInsets(top: 2, leading: 8, bottom: 2, trailing: 8)
-        static let footerPadding = EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12)
+        static let footerPadding = EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16)
     }
 
     var body: some View {
@@ -29,21 +33,24 @@ struct MenuConfigTab: View {
             publishStates: configStore.scriptPublishStates
         )
 
-        HStack(spacing: 0) {
-            centerPane(summaries: summaries)
-                .frame(minWidth: 340, maxWidth: .infinity, maxHeight: .infinity)
+        GeometryReader { geometry in
+            HStack(spacing: 0) {
+                centerPane(summaries: summaries)
+                    .frame(minWidth: Layout.listMinWidth, maxWidth: .infinity, maxHeight: .infinity)
 
-            RCMMDivider(axis: .vertical)
+                RCMMDivider(axis: .vertical)
 
-            FinderMenuInspector(
-                summary: summaries.first { $0.id == selectedEntryID },
-                entry: selectedEntry,
-                onOpenNewFileSettings: onOpenNewFileSettings,
-                onOpenCompositeSettings: {
-                    guard let selectedEntryID else { return }
-                    onOpenCompositeSettings(selectedEntryID)
-                }
-            )
+                FinderMenuInspector(
+                    summary: summaries.first { $0.id == selectedEntryID },
+                    entry: selectedEntry,
+                    onOpenNewFileSettings: onOpenNewFileSettings,
+                    onOpenCompositeSettings: {
+                        guard let selectedEntryID else { return }
+                        onOpenCompositeSettings(selectedEntryID)
+                    }
+                )
+                .frame(width: min(Layout.inspectorMaxWidth, max(Layout.inspectorMinWidth, geometry.size.width - Layout.listMinWidth - 1)))
+            }
         }
         .sheet(isPresented: $showingAppSelection) {
             AppSelectionSheet { addedIDs in
@@ -72,7 +79,7 @@ struct MenuConfigTab: View {
                 entryPendingDeletion = nil
             }
         } message: {
-            Text("删除后，该菜单项及其配置将不再出现在 Finder 右键菜单中，未保存的修改也会删除。")
+            Text("删除后，该菜单项及其配置将不再出现在 Finder 右键菜单中，未保存的修改也会删除")
         }
         .onAppear {
             reconcileSelection()
@@ -123,7 +130,7 @@ struct MenuConfigTab: View {
         }.count
 
         return HStack(alignment: .top, spacing: 16) {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text("Finder 菜单")
                     .font(RCMMFont.pageTitle)
                     .foregroundStyle(RCMMColor.textPrimary)
@@ -134,7 +141,7 @@ struct MenuConfigTab: View {
 
             Spacer(minLength: 8)
 
-            HStack(alignment: .top, spacing: 18) {
+            HStack(alignment: .top, spacing: 20) {
                 RCMMMetric(value: "\(summaries.count)", label: "菜单项")
                 RCMMMetric(value: "\(enabledCount)", label: "启用")
                 if issueCount > 0 {
@@ -144,7 +151,7 @@ struct MenuConfigTab: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
-        .padding(.top, 14)
+        .padding(.top, 16)
         .padding(.bottom, 12)
     }
 
@@ -159,7 +166,7 @@ struct MenuConfigTab: View {
                 Text("暂无 Finder 菜单项")
                     .font(RCMMFont.emptyTitle)
                     .foregroundStyle(RCMMColor.textPrimary)
-                Text("先添加应用或命令，Finder 右键菜单会按这里的顺序显示。")
+                Text("先添加应用或命令，Finder 右键菜单会按这里的顺序显示")
                     .font(RCMMFont.secondary)
                     .foregroundStyle(RCMMColor.textMuted)
                     .multilineTextAlignment(.center)
@@ -194,7 +201,10 @@ struct MenuConfigTab: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(Array(configStore.menuEntries.enumerated()), id: \.element.id) { index, entry in
-                        SelectableMenuRow(isSelected: selectedEntryID == entry.id) {
+                        SelectableMenuRow(
+                            isSelected: selectedEntryID == entry.id,
+                            onSelect: { activateEntry(entry) }
+                        ) {
                             if let summary = summariesByID[entry.id] {
                                 row(for: entry, at: index, summary: summary)
                             }
@@ -224,16 +234,11 @@ struct MenuConfigTab: View {
            let entry = configStore.menuEntries.first(where: { $0.id == session.draggedID }),
            let summary = summariesByID[entry.id] {
             SelectableMenuRow(isSelected: true) {
-                HStack(spacing: 0) {
-                    Color.clear
-                        .frame(width: MenuRowAlignment.leadingSlotWidth, height: MenuRowAlignment.rowHeight)
-
-                    row(
-                        for: entry,
-                        at: configStore.menuEntries.firstIndex(where: { $0.id == session.draggedID }) ?? 0,
-                        summary: summary
-                    )
-                }
+                row(
+                    for: entry,
+                    at: configStore.menuEntries.firstIndex(where: { $0.id == session.draggedID }) ?? 0,
+                    summary: summary
+                )
             }
             .padding(Layout.rowInsets)
             .frame(
@@ -252,7 +257,7 @@ struct MenuConfigTab: View {
     }
 
     private var toolbar: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             Text("显示方式")
                 .font(RCMMFont.caption)
                 .foregroundStyle(RCMMColor.textMuted)
@@ -303,14 +308,18 @@ struct MenuConfigTab: View {
         at index: Int,
         summary: FinderMenuEntrySummary
     ) -> some View {
-        AlignedMenuRow(dragGesture: dragGesture(for: entry)) {
+        AlignedMenuRow(position: index + 1, dragGesture: dragGesture(for: entry)) {
             rowContent(for: entry, at: index, summary: summary)
         }
         .onTapGesture {
-            selectedEntryID = entry.id
-            if case .composite = entry {
-                onOpenCompositeSettings(entry.id)
-            }
+            activateEntry(entry)
+        }
+    }
+
+    private func activateEntry(_ entry: MenuEntry) {
+        selectedEntryID = entry.id
+        if case .composite = entry {
+            onOpenCompositeSettings(entry.id)
         }
     }
 
@@ -376,7 +385,7 @@ struct MenuConfigTab: View {
 
                 guard var session = reorderSession else { return }
                 if let newOrder = session.drag(toY: value.location.y, rows: currentRowBounds()) {
-                    withAnimation(.easeInOut(duration: 0.12)) {
+                    withAnimation(reduceMotion ? nil : RCMMMotion.feedback) {
                         appCoordinator.preview { $0.reorderEntries(toOrder: newOrder) }
                     }
                     selectedEntryID = session.draggedID
@@ -503,8 +512,8 @@ struct MenuConfigTab: View {
 }
 
 private enum MenuRowAlignment {
-    static let leadingSlotWidth: CGFloat = 16
-    static let rowHeight: CGFloat = 42
+    static let leadingSlotWidth: CGFloat = 28
+    static let rowHeight: CGFloat = RCMMLayout.rowHeight
 }
 
 private struct EntryDeletionRequest {
@@ -538,17 +547,28 @@ private extension View {
 }
 
 private struct AlignedMenuRow<Label: View>: View {
+    let position: Int
     let dragGesture: AnyGesture<DragGesture.Value>
     @ViewBuilder var label: Label
+    @State private var isHovered = false
 
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
-            Image(systemName: "line.3.horizontal")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(RCMMColor.textFaint)
+            ZStack {
+                Text("\(position)")
+                    .font(RCMMFont.code)
+                    .foregroundStyle(RCMMColor.textMuted)
+                    .opacity(isHovered ? 0 : 1)
+                Image(systemName: "line.3.horizontal")
+                    .font(RCMMFont.smallIcon)
+                    .foregroundStyle(RCMMColor.textMuted)
+                    .opacity(isHovered ? 1 : 0)
+            }
                 .frame(width: MenuRowAlignment.leadingSlotWidth, height: MenuRowAlignment.rowHeight)
                 .contentShape(Rectangle())
                 .gesture(dragGesture)
+                .onHover { isHovered = $0 }
+                .accessibilityLabel("第 \(position) 项，拖动排序")
                 .help("拖动调整 Finder 菜单顺序")
 
             label
@@ -558,19 +578,35 @@ private struct AlignedMenuRow<Label: View>: View {
 
 private struct SelectableMenuRow<Content: View>: View {
     let isSelected: Bool
+    var onSelect: () -> Void = {}
     @ViewBuilder var content: Content
 
     @State private var isHovered = false
+    @FocusState private var isFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         content
+            .padding(.trailing, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 8)
                     .fill(backgroundColor)
             )
-            .animation(.easeOut(duration: 0.1), value: isHovered)
-            .animation(.easeOut(duration: 0.12), value: isSelected)
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(isFocused ? RCMMColor.accent : (isSelected ? RCMMColor.line : .clear), lineWidth: isFocused ? 2 : 1)
+                    .allowsHitTesting(false)
+            }
+            .focusable()
+            .focused($isFocused)
+            .focusEffectDisabled()
+            .onKeyPress(.return) { onSelect(); return .handled }
+            .onKeyPress(.space) { onSelect(); return .handled }
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+            .accessibilityAction(named: "选择菜单项", onSelect)
+            .animation(reduceMotion ? nil : RCMMMotion.feedback, value: isHovered)
+            .animation(reduceMotion ? nil : RCMMMotion.feedback, value: isSelected)
             .onHover { hovering in
                 isHovered = hovering
             }
@@ -578,10 +614,10 @@ private struct SelectableMenuRow<Content: View>: View {
 
     private var backgroundColor: Color {
         if isSelected {
-            return RCMMColor.accentSoft
+            return RCMMColor.surfaceSoft
         }
         if isHovered {
-            return Color.primary.opacity(0.045)
+            return RCMMColor.hover
         }
         return .clear
     }

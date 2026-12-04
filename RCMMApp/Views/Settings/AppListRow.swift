@@ -44,7 +44,7 @@ struct AppListRow: View {
     private var menuIcon: some View {
         if isShellCommand {
             Image(systemName: "terminal")
-                .font(.system(size: 15, weight: .medium))
+                .font(RCMMFont.icon)
                 .foregroundStyle(RCMMColor.textMuted)
         } else {
             Image(nsImage: NSWorkspace.shared.icon(forFile: menuItem.appPath))

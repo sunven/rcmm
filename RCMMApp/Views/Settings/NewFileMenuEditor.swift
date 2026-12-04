@@ -11,7 +11,7 @@ struct NewFileMenuEditor: View {
     @State private var templatePendingDeletion: NewFileTemplateConfig?
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             if config.templates.isEmpty {
                 emptyState
             } else {
@@ -58,7 +58,7 @@ struct NewFileMenuEditor: View {
                 templatePendingDeletion = nil
             }
         } message: {
-            Text("删除后，该模板将不再出现在 Finder 的新建文件菜单中，未保存的修改也会删除。")
+            Text("删除后，该模板将不再出现在 Finder 的新建文件菜单中，未保存的修改也会删除")
         }
     }
 
@@ -73,7 +73,7 @@ struct NewFileMenuEditor: View {
                 .font(RCMMFont.emptyTitle)
                 .foregroundStyle(RCMMColor.textPrimary)
 
-            Text("使用右上角的“添加模板”创建第一个文件模板。")
+            Text("使用右上角的“添加模板”创建第一个文件模板")
                 .font(RCMMFont.secondary)
                 .foregroundStyle(RCMMColor.textMuted)
         }
@@ -122,7 +122,7 @@ private struct NewFileTemplateCard: View {
         VStack(alignment: .leading, spacing: 12) {
             cardHeader
 
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
                 RCMMField("基础文件名") {
                     TextField("例如 未命名", text: $template.baseName)
                         .textFieldStyle(.roundedBorder)
@@ -136,7 +136,7 @@ private struct NewFileTemplateCard: View {
                         .textFieldStyle(.roundedBorder)
                         .controlSize(.regular)
                         .font(.system(.body, design: .monospaced))
-                        .frame(width: 86)
+                        .frame(width: 88)
                         .focused($focusedField, equals: .fileExtension)
                 }
 
@@ -160,7 +160,7 @@ private struct NewFileTemplateCard: View {
 
             EditorSaveBar(key: .template(menuID: menuID, templateID: template.id))
         }
-        .padding(12)
+        .padding(RCMMLayout.panelInset)
         .background(templateCardBackground)
         .onChange(of: focusedField) { oldValue, newValue in
             if oldValue == .displayName, newValue != .displayName {
@@ -170,11 +170,11 @@ private struct NewFileTemplateCard: View {
     }
 
     private var cardHeader: some View {
-        HStack(alignment: .center, spacing: 10) {
+        HStack(alignment: .center, spacing: 12) {
             TemplateFileBadge(fileExtension: fileExtension)
 
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 5) {
+                HStack(spacing: 4) {
                     if isRenaming {
                         TextField("模板名称", text: $template.displayName)
                             .textFieldStyle(.roundedBorder)
@@ -195,25 +195,26 @@ private struct NewFileTemplateCard: View {
                             focusedField = .displayName
                         } label: {
                             Image(systemName: "pencil")
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(RCMMFont.smallIcon)
                                 .foregroundStyle(RCMMColor.textMuted)
-                                .frame(width: 18, height: 18)
+                                .frame(width: 24, height: 24)
                         }
                         .buttonStyle(.plain)
                         .help("重命名模板")
+                        .accessibilityLabel("重命名模板")
                     }
 
                     if drafts.hasChanges(.template(menuID: menuID, templateID: template.id)) {
                         Circle()
                             .fill(RCMMColor.accent)
-                            .frame(width: 5, height: 5)
+                            .frame(width: 4, height: 4)
                             .help("有未保存的修改")
                     }
                 }
 
                 HStack(spacing: 4) {
                     Image(systemName: templateStatusPresentation.symbol)
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(RCMMFont.smallIcon)
                     Text(templateStatusPresentation.label)
                         .lineLimit(1)
                 }
@@ -249,10 +250,10 @@ private struct NewFileTemplateCard: View {
         case .textContent:
             RCMMField("初始内容") {
                 TextEditor(text: Binding(get: { template.initialContent ?? "" }, set: { template.initialContent = $0 }))
-                    .font(.system(.caption, design: .monospaced))
+                    .font(RCMMFont.code)
                     .scrollContentBackground(.hidden)
-                    .padding(5)
-                    .frame(minHeight: 68)
+                    .padding(4)
+                    .frame(minHeight: 96)
                     .background(RCMMColor.surfaceSoft)
                     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                     .overlay(fieldBorder)
@@ -261,9 +262,9 @@ private struct NewFileTemplateCard: View {
 
         case .copyTemplate:
             RCMMField("模板文件") {
-                HStack(spacing: 7) {
+                HStack(spacing: 8) {
                     TextField("选择模板文件", text: Binding(get: { templatePath }, set: { template.templatePath = $0 }))
-                        .font(.system(.caption, design: .monospaced))
+                        .font(RCMMFont.code)
                         .textFieldStyle(.roundedBorder)
                         .controlSize(.regular)
                         .focused($focusedField, equals: .templatePath)
@@ -272,10 +273,11 @@ private struct NewFileTemplateCard: View {
                         chooseTemplateFile()
                     } label: {
                         Image(systemName: "folder")
-                            .frame(width: 18, height: 18)
+                            .frame(width: 24, height: 24)
                     }
                     .controlSize(.regular)
                     .help("选择模板文件")
+                    .accessibilityLabel("选择模板文件")
                 }
             }
         }
@@ -291,7 +293,7 @@ private struct NewFileTemplateCard: View {
             }
         }
         .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -389,15 +391,15 @@ private struct TemplateFileBadge: View {
     let fileExtension: String
 
     var body: some View {
-        VStack(spacing: 1) {
+        VStack(spacing: 2) {
             Image(systemName: "doc")
-                .font(.system(size: 9, weight: .semibold))
+                .font(RCMMFont.smallIcon)
             Text(badgeText)
-                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                .font(RCMMFont.code)
                 .lineLimit(1)
         }
         .foregroundStyle(RCMMColor.textSecondary)
-        .frame(width: 32, height: 32)
+        .frame(width: 40, height: 40)
         .background(
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .fill(RCMMColor.surfaceSoft)
@@ -406,7 +408,7 @@ private struct TemplateFileBadge: View {
 
     private var badgeText: String {
         let normalized = fileExtension.trimmingCharacters(in: .whitespacesAndNewlines)
-        return normalized.isEmpty ? "FILE" : String(normalized.prefix(4)).uppercased()
+        return normalized.isEmpty ? "file" : String(normalized.prefix(5))
     }
 }
 
@@ -417,7 +419,7 @@ private struct TemplateStatusPresentation {
 }
 
 private var templateCardBackground: some View {
-    RoundedRectangle(cornerRadius: 8, style: .continuous)
+    RoundedRectangle(cornerRadius: RCMMLayout.panelRadius, style: .continuous)
         .fill(RCMMColor.surface)
 }
 

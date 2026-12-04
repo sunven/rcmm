@@ -38,11 +38,11 @@ struct CommandEditor: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             RCMMField("菜单名称") {
                 TextField("菜单名称", text: $config.appName)
                     .textFieldStyle(.roundedBorder)
-                    .controlSize(.small)
+                    .controlSize(.regular)
             }
 
             RCMMField("执行方式") {
@@ -52,15 +52,16 @@ struct CommandEditor: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .controlSize(.small)
+                .controlSize(.regular)
                 .labelsHidden()
             }
 
             RCMMField(executionMode == .currentDirectory ? "Shell 命令" : "启动命令") {
-                TextField(defaultCommand, text: Binding(get: { editedCommand }, set: { config.customCommand = $0.isEmpty ? nil : $0 }))
-                    .font(.system(.callout, design: .monospaced))
+                TextField(defaultCommand, text: Binding(get: { editedCommand }, set: { config.customCommand = $0.isEmpty ? nil : $0 }), axis: .vertical)
+                    .lineLimit(2...4)
+                    .font(RCMMFont.code)
                     .textFieldStyle(.roundedBorder)
-                    .controlSize(.small)
+                    .controlSize(.regular)
                     .autocorrectionDisabled()
 
                 Text(helpText)
@@ -92,7 +93,7 @@ struct CommandEditor: View {
             if executionMode == .selectedPath && !editedCommand.isEmpty {
                 Button("重置为默认命令") { config.customCommand = nil }
                     .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .controlSize(.regular)
             }
 
             EditorSaveBar(key: .command(config.id))

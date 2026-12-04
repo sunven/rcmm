@@ -13,9 +13,10 @@ struct ExtensionCleanupSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             content
         }
-        .padding(18)
+        .padding(20)
         .frame(width: 560)
         .background(RCMMColor.window)
+        .tint(RCMMColor.accent)
         .interactiveDismissDisabled(true)
     }
 
@@ -23,7 +24,7 @@ struct ExtensionCleanupSheet: View {
     private var content: some View {
         switch cleanupCoordinator.state {
         case .idle:
-            Text("未开始清理。")
+            Text("未开始清理")
                 .font(RCMMFont.secondary)
                 .foregroundStyle(RCMMColor.textMuted)
 
@@ -42,8 +43,8 @@ struct ExtensionCleanupSheet: View {
             .frame(maxWidth: .infinity, alignment: .center)
 
         case .review(let plan):
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text("清理旧扩展副本")
                         .font(RCMMFont.sheetTitle)
                         .foregroundStyle(RCMMColor.textPrimary)
@@ -53,13 +54,13 @@ struct ExtensionCleanupSheet: View {
                         .foregroundStyle(RCMMColor.textMuted)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text("不会处理 /Applications 中的正式安装版。")
+                    Text("不会处理 /Applications 中的正式安装版")
                         .font(RCMMFont.caption)
-                        .foregroundStyle(RCMMColor.textFaint)
+                        .foregroundStyle(RCMMColor.textMuted)
                 }
 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 16) {
                         CleanupSection(title: "待删除副本", count: plan.deleteCandidates.count) {
                             if plan.deleteCandidates.isEmpty {
                                 CleanupEmptyRow(text: "未发现可删除副本")
@@ -115,7 +116,7 @@ struct ExtensionCleanupSheet: View {
                     }
                     .padding(.vertical, 2)
                 }
-                .frame(minHeight: 190, maxHeight: 300)
+                .frame(minHeight: 192, maxHeight: 320)
 
                 HStack {
                     Button("取消") {
@@ -156,11 +157,11 @@ struct ExtensionCleanupSheet: View {
                 if !result.followUpAdvice.isEmpty {
                     CleanupSection(title: "后续建议", count: nil) {
                         ForEach(Array(result.followUpAdvice.enumerated()), id: \.offset) { _, advice in
-                            HStack(alignment: .top, spacing: 6) {
+                            HStack(alignment: .top, spacing: 8) {
                                 Image(systemName: "circle.fill")
                                     .font(.system(size: 3))
                                     .foregroundStyle(RCMMColor.textFaint)
-                                    .padding(.top, 5)
+                                    .padding(.top, 4)
                                 Text(advice)
                                     .font(RCMMFont.caption)
                                     .foregroundStyle(RCMMColor.textSecondary)
@@ -221,8 +222,8 @@ private struct CleanupSection<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
                 Text(title)
                     .font(RCMMFont.sectionTitle)
                     .foregroundStyle(RCMMColor.textMuted)
@@ -231,7 +232,7 @@ private struct CleanupSection<Content: View>: View {
                     Text("\(count)")
                         .font(RCMMFont.caption)
                         .monospacedDigit()
-                        .foregroundStyle(RCMMColor.textFaint)
+                        .foregroundStyle(RCMMColor.textMuted)
                 }
 
                 Spacer()
@@ -239,18 +240,19 @@ private struct CleanupSection<Content: View>: View {
                 if let trailingAction {
                     Button(action: trailingAction) {
                         Image(systemName: "doc.on.doc")
-                            .font(.system(size: 11, weight: .medium))
+                            .font(RCMMFont.smallIcon)
                             .foregroundStyle(RCMMColor.textMuted)
                     }
                     .buttonStyle(.plain)
                     .help("复制清理后命令")
+                    .accessibilityLabel("复制清理后命令")
                 }
             }
 
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: 8) {
                 content
             }
-            .padding(10)
+            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)

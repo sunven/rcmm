@@ -6,7 +6,7 @@ struct NewFileSettingsTab: View {
     @Environment(MenuConfigStore.self) private var configStore
 
     private enum Layout {
-        static let contentPadding = EdgeInsets(top: 18, leading: 18, bottom: 18, trailing: 18)
+        static let contentPadding = EdgeInsets(top: 20, leading: 20, bottom: 20, trailing: 20)
     }
 
     var body: some View {
@@ -64,7 +64,7 @@ struct NewFileSettingsTab: View {
             HStack(spacing: 12) {
                 headerStatusBadge(status)
 
-                Toggle("已启用", isOn: Binding(
+                Toggle(config.isEnabled ? "已启用" : "已停用", isOn: Binding(
                     get: { config.isEnabled },
                     set: { isEnabled in
                         appCoordinator.edit { $0.toggleEntry(for: config.id.uuidString, isEnabled: isEnabled) }
@@ -91,7 +91,7 @@ struct NewFileSettingsTab: View {
     private func headerStatusBadge(_ status: MenuEntryStatus) -> some View {
         HStack(spacing: 4) {
             Image(systemName: FinderMenuStatusStyle.symbol(for: status.kind))
-                .font(.system(size: 9, weight: .bold))
+                .font(RCMMFont.smallIcon)
             Text(status.text)
                 .font(RCMMFont.badge)
         }
@@ -103,15 +103,15 @@ struct NewFileSettingsTab: View {
     private var usageTip: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "lightbulb")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(RCMMColor.accentText)
-                .frame(width: 14)
+                .font(RCMMFont.smallIcon)
+                .foregroundStyle(RCMMColor.textMuted)
+                .frame(width: 16)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("使用提示")
                     .font(RCMMFont.caption.weight(.semibold))
                     .foregroundStyle(RCMMColor.textSecondary)
-                Text("添加模板后，可在 Finder 右键菜单中快速新建文件。")
+                Text("添加模板后，可在 Finder 右键菜单中快速新建文件")
                     .font(RCMMFont.caption)
                     .foregroundStyle(RCMMColor.textMuted)
             }
@@ -132,7 +132,7 @@ struct NewFileSettingsTab: View {
                 .font(RCMMFont.emptyTitle)
                 .foregroundStyle(RCMMColor.textPrimary)
 
-            Text("恢复后可以配置模板，并让 Finder 右键菜单创建常用文件。")
+            Text("恢复后可以配置模板，并让 Finder 右键菜单创建常用文件")
                 .font(RCMMFont.secondary)
                 .foregroundStyle(RCMMColor.textMuted)
                 .multilineTextAlignment(.center)

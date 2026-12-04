@@ -13,18 +13,19 @@ struct SettingsView: View {
             content
         }
         .background(RCMMColor.window)
+        .tint(RCMMColor.accent)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if drafts.count > 0 {
                 draftsBar
             }
         }
-        .frame(minWidth: 880, idealWidth: 940, minHeight: 540, idealHeight: 600)
+        .frame(minWidth: 900, idealWidth: 1040, minHeight: 560, idealHeight: 640)
     }
 
     private var draftsBar: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             Image(systemName: "square.and.pencil")
-                .font(.system(size: 10, weight: .semibold))
+                .font(RCMMFont.smallIcon)
                 .foregroundStyle(RCMMColor.accentText)
 
             Text("\(drafts.count) 项未保存的修改")
@@ -38,8 +39,8 @@ struct SettingsView: View {
 
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 7)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RCMMColor.surfaceSoft)
         .overlay(alignment: .top) {

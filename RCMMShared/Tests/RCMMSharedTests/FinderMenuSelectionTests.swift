@@ -4,8 +4,8 @@ import Testing
 
 @Suite("FinderMenuSelection 测试")
 struct FinderMenuSelectionTests {
-    @Test("空选择默认选中第一项")
-    func nilSelectionDefaultsToFirstEntry() {
+    @Test("打开列表时保持未选择状态")
+    func nilSelectionRemainsUnselected() {
         let entries = makeEntries()
 
         let selectedID = FinderMenuSelection.reconciledSelection(
@@ -13,7 +13,7 @@ struct FinderMenuSelectionTests {
             entries: entries
         )
 
-        #expect(selectedID == entries[0].id)
+        #expect(selectedID == nil)
     }
 
     @Test("有效选择保持不变")

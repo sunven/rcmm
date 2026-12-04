@@ -7,6 +7,7 @@ import SwiftUI
 struct RecoveryGuidePanel: View {
     @Environment(ExtensionHealthMonitor.self) private var healthMonitor
     @Environment(AppFlowCoordinator.self) private var appFlowCoordinator
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isRecovered = false
     @State private var isActivatingCurrentExtension = false
     @State private var activationError: String?
@@ -23,9 +24,11 @@ struct RecoveryGuidePanel: View {
                     .transition(.opacity)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .animation(.easeInOut(duration: 0.25), value: isRecovered)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(RCMMColor.surface)
+        .tint(RCMMColor.accent)
+        .animation(reduceMotion ? nil : RCMMMotion.transition, value: isRecovered)
         .onAppear {
             startPolling()
         }
@@ -42,7 +45,7 @@ struct RecoveryGuidePanel: View {
                 .padding(.vertical, 8)
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 12) {
                     HealthStatusPanel(status: healthMonitor.extensionStatus)
 
                     Text(primaryRecoveryText)
@@ -71,9 +74,9 @@ struct RecoveryGuidePanel: View {
                         RCMMCodeBlock(text: PluginKitService.extensionEnableCommand)
                     }
 
-                    Text("必要时请关闭旧的 rcmm 调试/测试版本，并重新启动 Finder。")
+                    Text("必要时请关闭旧的 rcmm 调试/测试版本，并重新启动 Finder")
                         .font(RCMMFont.caption)
-                        .foregroundStyle(RCMMColor.textFaint)
+                        .foregroundStyle(RCMMColor.textMuted)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -95,7 +98,7 @@ struct RecoveryGuidePanel: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
-                .padding(.top, 6)
+                .padding(.top, 8)
             }
 
             HStack(spacing: 8) {
@@ -104,7 +107,7 @@ struct RecoveryGuidePanel: View {
                 }
                 .buttonStyle(.plain)
                 .font(RCMMFont.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(RCMMColor.textMuted)
 
                 Spacer()
 
@@ -113,9 +116,9 @@ struct RecoveryGuidePanel: View {
                 }
                 .buttonStyle(.plain)
                 .font(RCMMFont.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(RCMMColor.textMuted)
             }
-            .padding(.top, 10)
+            .padding(.top, 12)
         }
     }
 
@@ -138,7 +141,7 @@ struct RecoveryGuidePanel: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
-            .padding(.top, 6)
+            .padding(.top, 8)
         } else {
             Button {
                 PluginKitService.showExtensionManagement()
@@ -155,16 +158,16 @@ struct RecoveryGuidePanel: View {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
                 .interpolation(.high)
-                .frame(width: 22, height: 22)
+                .frame(width: 24, height: 24)
                 .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
 
             VStack(alignment: .leading, spacing: 0) {
                 Text("rcmm")
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(RCMMColor.textPrimary)
                 Text("Finder 扩展需要处理")
                     .font(RCMMFont.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(RCMMColor.textMuted)
             }
 
             Spacer(minLength: 0)
@@ -172,14 +175,14 @@ struct RecoveryGuidePanel: View {
     }
 
     private var recoverySuccessContent: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 30))
                 .foregroundStyle(RCMMColor.success)
 
             Text("扩展已恢复")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(RCMMColor.textPrimary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 28)
@@ -192,7 +195,7 @@ struct RecoveryGuidePanel: View {
                 let report = PluginKitService.healthReport()
                 if report.status == .enabled {
                     stopPolling()
-                    withAnimation { isRecovered = true }
+                    withAnimation(reduceMotion ? nil : RCMMMotion.transition) { isRecovered = true }
                     transitionTask = Task {
                         try? await Task.sleep(for: .seconds(5))
                         healthMonitor.refresh()
@@ -222,14 +225,14 @@ struct RecoveryGuidePanel: View {
         case .unknown:
             return "扩展状态暂时无法确认。请重新检测，或前往系统设置检查扩展是否启用。"
         case .enabled:
-            return "Finder 扩展已启用。"
+            return "Finder 扩展已启用"
         }
     }
 
     private var recoveryCommandHint: String {
         switch healthMonitor.extensionStatus {
         case .otherBuildEnabled:
-            return "切换操作会停用另一构建版本、启用当前版本并重启 Finder。"
+            return "切换会移除旧副本的扩展注册、停用另一构建版本，并重启 Finder"
         case .otherInstallationEnabled:
             return "如果系统设置里没有切回当前安装版，可先执行："
         default:

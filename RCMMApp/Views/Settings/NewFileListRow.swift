@@ -19,7 +19,7 @@ struct NewFileListRow: View {
             onToggle: onToggle
         ) {
             Image(systemName: config.iconName ?? "document.badge.plus")
-                .font(.system(size: 15, weight: .medium))
+                .font(RCMMFont.icon)
                 .foregroundStyle(config.isEnabled ? RCMMColor.textSecondary : RCMMColor.textMuted)
         } trailing: {
             MenuRowActionsMenu(

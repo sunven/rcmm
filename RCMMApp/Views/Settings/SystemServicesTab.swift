@@ -16,10 +16,10 @@ struct SystemServicesTab: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             RCMMPageHeader(
                 title: "系统服务",
-                subtitle: "管理文件和文件夹相关的服务，开关会影响当前用户在各应用中的同一服务。"
+                subtitle: "管理文件和文件夹相关的服务，开关会影响当前用户在各应用中的同一服务"
             ) {
                 Button {
                     Task { await coordinator.refresh() }
@@ -29,18 +29,11 @@ struct SystemServicesTab: View {
                 .disabled(coordinator.isBusy)
             }
 
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(RCMMColor.textMuted)
-                TextField("搜索服务或来源应用", text: $searchText)
-                    .textFieldStyle(.plain)
-                    .accessibilityLabel("搜索系统服务")
-                if coordinator.isBusy {
-                    ProgressView().controlSize(.small)
-                }
-            }
-            .padding(8)
-            .background(RCMMColor.surface, in: RoundedRectangle(cornerRadius: 6))
+            RCMMSearchField(
+                prompt: "搜索服务或来源应用",
+                text: $searchText,
+                isLoading: coordinator.isBusy
+            )
 
             serviceList
 
@@ -65,7 +58,7 @@ struct SystemServicesTab: View {
         }
         .font(RCMMFont.body)
         .controlSize(.small)
-        .padding(18)
+        .padding(RCMMLayout.pageInset)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RCMMColor.window)
         .overlay(alignment: .top) {
@@ -90,7 +83,7 @@ struct SystemServicesTab: View {
     @ViewBuilder
     private var feedbackOverlay: some View {
         if let message = coordinator.errorMessage ?? coordinator.notice {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
                 RCMMInlineMessage(message, kind: coordinator.errorMessage == nil ? .success : .error)
                 Button {
                     coordinator.dismissFeedback()
@@ -105,13 +98,14 @@ struct SystemServicesTab: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .frame(maxWidth: 480)
-            .background(RCMMColor.surface, in: RoundedRectangle(cornerRadius: 8))
+            .background(RCMMColor.surface, in: RoundedRectangle(cornerRadius: 12))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
             .overlay {
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: 12)
                     .strokeBorder(RCMMColor.lineSoft, lineWidth: 1)
             }
-            .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
-            .padding(.horizontal, 18)
+            .shadow(color: .black.opacity(0.06), radius: 8, y: 4)
+            .padding(.horizontal, 20)
             .padding(.top, 2)
         }
     }
@@ -122,7 +116,7 @@ struct SystemServicesTab: View {
             ContentUnavailableView {
                 Label(coordinator.isRefreshing ? "正在读取系统服务" : "暂无匹配的服务", systemImage: "gearshape.2")
             } description: {
-                Text(searchText.isEmpty ? "刷新以重新读取文件和文件夹相关的服务。" : "尝试其他名称或来源应用。")
+                Text(searchText.isEmpty ? "刷新以重新读取文件和文件夹相关的服务" : "尝试其他名称或来源应用")
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
@@ -137,11 +131,13 @@ struct SystemServicesTab: View {
                                 Task { await coordinator.setEnabled(enabled, entry: entry) }
                             }
                         )
-                        Divider()
+                        RCMMDivider()
+                            .padding(.leading, 52)
                     }
                 }
             }
-            .background(RCMMColor.surface, in: RoundedRectangle(cornerRadius: 8))
+            .background(RCMMColor.surface, in: RoundedRectangle(cornerRadius: 12))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
         }
     }
 }
@@ -153,12 +149,12 @@ private struct SystemServiceRow: View {
     let onToggle: (Bool) -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             Image(nsImage: NSWorkspace.shared.icon(forFile: entry.bundlePath))
                 .resizable()
-                .frame(width: 24, height: 24)
+                .frame(width: 28, height: 28)
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(entry.title)
                     .font(RCMMFont.rowTitle)
                     .foregroundStyle(RCMMColor.textPrimary)
@@ -189,7 +185,7 @@ private struct SystemServiceRow: View {
             .accessibilityValue(entry.state.title)
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 9)
+        .padding(.vertical, 8)
     }
 
     private var statusColor: Color {

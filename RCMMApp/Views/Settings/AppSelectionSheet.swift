@@ -14,7 +14,7 @@ struct AppSelectionSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text("选择应用")
                         .font(RCMMFont.sheetTitle)
                         .foregroundStyle(RCMMColor.textPrimary)
@@ -32,7 +32,7 @@ struct AppSelectionSheet: View {
                         .foregroundStyle(RCMMColor.accentText)
                 }
             }
-            .padding(16)
+            .padding(20)
 
             RCMMDivider()
 
@@ -46,7 +46,7 @@ struct AppSelectionSheet: View {
                 emptySubtitle: "仅支持从 /Applications 和 ~/Applications 添加应用"
             )
             .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.vertical, 12)
 
             RCMMDivider()
 
@@ -66,10 +66,11 @@ struct AppSelectionSheet: View {
                 .disabled(selectedAppIds.isEmpty)
                 .keyboardShortcut(.defaultAction)
             }
-            .padding(16)
+            .padding(20)
         }
-        .frame(width: 420, height: 520)
+        .frame(width: 480, height: 560)
         .background(RCMMColor.window)
+        .tint(RCMMColor.accent)
         .task {
             await applicationDiscovery.refresh()
         }

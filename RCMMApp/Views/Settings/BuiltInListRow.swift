@@ -17,7 +17,7 @@ struct BuiltInListRow: View {
             onToggle: onToggle
         ) {
             Image(systemName: item.iconName)
-                .font(.system(size: 15, weight: .medium))
+                .font(RCMMFont.icon)
                 .foregroundStyle(item.isEnabled ? RCMMColor.textSecondary : RCMMColor.textMuted)
         } trailing: {
             MenuRowActionsMenu(onMoveUp: onMoveUp, onMoveDown: onMoveDown)

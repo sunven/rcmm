@@ -83,17 +83,38 @@ enum PluginKitService {
         )
         try runPluginKitElection("use", bundleID: extensionBundleID, commandRunner: commandRunner)
 
-        let currentOutput = try runPluginKitCommand(
+        var currentOutput = try runPluginKitCommand(
             arguments: ["-m", "-ADv", "-i", extensionBundleID],
             commandRunner: commandRunner
         )
+        let enabledPaths = ExtensionInstallHealthResolver.enabledExtensionPaths(from: currentOutput)
+        let normalizedCurrentPath = SharedPaths.normalizedPath(currentExtensionPath)
+        guard enabledPaths.contains(normalizedCurrentPath) else {
+            throw activationError("系统尚未启用当前安装版扩展。请在系统设置中检查；若列表中没有 rcmm，请重新安装带完整签名的应用。")
+        }
+
+        // Elections apply to every copy sharing a bundle ID. Remove only the old
+        // registrations after the current copy is accepted; keep all app files.
+        let otherPaths = enabledPaths.filter { $0 != normalizedCurrentPath }
+        for path in otherPaths {
+            _ = try runPluginKitCommand(
+                arguments: ["-r", path],
+                commandRunner: commandRunner
+            )
+        }
+        if !otherPaths.isEmpty {
+            currentOutput = try runPluginKitCommand(
+                arguments: ["-m", "-ADv", "-i", extensionBundleID],
+                commandRunner: commandRunner
+            )
+        }
         let currentReport = ExtensionInstallHealthResolver.resolve(
             currentExtensionPath: currentExtensionPath,
             currentProcessExtensionEnabled: false,
             pluginKitOutput: currentOutput
         )
         guard currentReport.status == .enabled else {
-            throw activationError("系统尚未启用当前安装版扩展。请在系统设置中检查；若列表中没有 rcmm，请重新安装带完整签名的应用。")
+            throw activationError("当前版本的扩展注册尚未稳定，旧副本可能仍在运行。请退出其他 rcmm 副本后重试。")
         }
 
         // Only disable the other build after confirming that this installation is usable.

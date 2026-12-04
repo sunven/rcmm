@@ -7,11 +7,11 @@ struct MenuItemButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(RCMMFont.body)
-            .padding(.vertical, 5)
+            .frame(minHeight: 32)
             .padding(.horizontal, 8)
             .background(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(isHovered ? Color.primary.opacity(0.07) : Color.clear)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(isHovered ? RCMMColor.hover : Color.clear)
             )
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.75 : 1)

@@ -29,13 +29,13 @@ struct HealthStatusPanel: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: statusIcon)
-                .font(.system(size: 13, weight: .medium))
+                .font(RCMMFont.icon)
                 .foregroundStyle(statusColor)
-                .frame(width: 14)
+                .frame(width: 16, height: 16)
 
             Text(status.statusDescription)
                 .font(RCMMFont.body)
-                .foregroundStyle(.primary)
+                .foregroundStyle(RCMMColor.textPrimary)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)

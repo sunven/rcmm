@@ -24,6 +24,56 @@ struct PluginKitServiceTests {
         ])
     }
 
+    @Test("同名旧副本同时启用时先移除旧注册，再验证当前副本")
+    func switchesAwayFromDuplicateInstallation() throws {
+        let oldPath = "/Applications/old rcmm.app/Contents/PlugIns/RCMMFinderExtension.appex"
+        let runner = RecordingSystemCommandRunner(
+            currentOutput: enabledOutput(path: oldPath) + "\n" + enabledOutput(path: currentPath),
+            currentOutputAfterRemoval: enabledOutput(path: currentPath)
+        )
+
+        try activate(using: runner)
+
+        #expect(runner.commands == [
+            pluginKit(["-a", currentPath]),
+            pluginKit(["-e", "use", "-i", debugID]),
+            pluginKit(["-m", "-ADv", "-i", debugID]),
+            pluginKit(["-r", oldPath]),
+            pluginKit(["-m", "-ADv", "-i", debugID]),
+            pluginKit(["-e", "ignore", "-i", releaseID]),
+            pluginKit(["-m", "-ADv", "-i", releaseID]),
+            Command(executable: "/usr/bin/killall", arguments: ["Finder"]),
+        ])
+    }
+
+    @Test("旧副本移除注册失败时保留另一构建，不重启 Finder")
+    func failedDuplicateRemovalPreservesSibling() {
+        let oldPath = "/Applications/old rcmm.app/Contents/PlugIns/RCMMFinderExtension.appex"
+        let runner = RecordingSystemCommandRunner(
+            currentOutput: enabledOutput(path: currentPath) + "\n" + enabledOutput(path: oldPath),
+            failingArguments: ["-r", oldPath]
+        )
+
+        #expect(throws: (any Error).self) { try activate(using: runner) }
+
+        #expect(runner.commands.last == pluginKit(["-r", oldPath]))
+        expectSiblingUntouched(using: runner)
+    }
+
+    @Test("移除注册返回成功但旧副本仍存在时不能报告切换成功")
+    func duplicateStillRegisteredDoesNotReportSuccess() {
+        let oldPath = "/Applications/old rcmm.app/Contents/PlugIns/RCMMFinderExtension.appex"
+        let runner = RecordingSystemCommandRunner(
+            currentOutput: enabledOutput(path: currentPath) + "\n" + enabledOutput(path: oldPath)
+        )
+
+        #expect(throws: (any Error).self) { try activate(using: runner) }
+
+        #expect(runner.commands.contains(pluginKit(["-r", oldPath])))
+        #expect(runner.commands.filter { $0 == pluginKit(["-m", "-ADv", "-i", debugID]) }.count == 2)
+        expectSiblingUntouched(using: runner)
+    }
+
     @Test("切换命令成功但扩展未注册时必须报告失败，保留另一版本")
     func missingExtensionDoesNotReportSuccessOrDisableSibling() {
         let runner = RecordingSystemCommandRunner()
@@ -61,6 +111,7 @@ struct PluginKitServiceTests {
         #expect(throws: (any Error).self) { try activate(using: runner) }
 
         expectSiblingUntouched(using: runner)
+        #expect(!runner.commands.contains { $0.arguments.first == "-r" })
     }
 
     @Test("无法查询实际状态时不能报告切换成功")
@@ -130,15 +181,18 @@ private struct Command: Equatable {
 private final class RecordingSystemCommandRunner: SystemCommandRunning, @unchecked Sendable {
     private(set) var commands: [Command] = []
     private let currentOutput: String
+    private let currentOutputAfterRemoval: String?
     private let siblingOutput: String
     private let failingArguments: [String]?
 
     init(
         currentOutput: String = "  (no matches)",
+        currentOutputAfterRemoval: String? = nil,
         siblingOutput: String = "  (no matches)",
         failingArguments: [String]? = nil
     ) {
         self.currentOutput = currentOutput
+        self.currentOutputAfterRemoval = currentOutputAfterRemoval
         self.siblingOutput = siblingOutput
         self.failingArguments = failingArguments
     }
@@ -150,7 +204,9 @@ private final class RecordingSystemCommandRunner: SystemCommandRunning, @uncheck
         }
         let stdout: String
         if arguments == ["-m", "-ADv", "-i", "com.sunven.rcmm.debug.FinderExtension"] {
-            stdout = currentOutput
+            stdout = commands.contains { $0.arguments.first == "-r" }
+                ? (currentOutputAfterRemoval ?? currentOutput)
+                : currentOutput
         } else if arguments == ["-m", "-ADv", "-i", "com.sunven.rcmm.FinderExtension"] {
             stdout = siblingOutput
         } else {

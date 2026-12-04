@@ -11,9 +11,9 @@ enum AppWindowDestination: Hashable {
     var contentRect: NSRect {
         switch self {
         case .onboarding:
-            return NSRect(x: 0, y: 0, width: 480, height: 500)
+            return NSRect(origin: .zero, size: RCMMLayout.onboardingSize)
         case .updatePrompt:
-            return NSRect(x: 0, y: 0, width: 380, height: 220)
+            return NSRect(origin: .zero, size: RCMMLayout.updateSize)
         case .extensionCleanup:
             return NSRect(x: 0, y: 0, width: 560, height: 460)
         }
@@ -31,7 +31,7 @@ enum AppWindowDestination: Hashable {
     var title: String {
         switch self {
         case .onboarding:
-            return "欢迎使用 rcmm"
+            return "rcmm 设置向导"
         case .updatePrompt:
             return "发现新版本"
         case .extensionCleanup:
@@ -42,7 +42,7 @@ enum AppWindowDestination: Hashable {
     var minSize: NSSize? {
         switch self {
         case .onboarding:
-            return NSSize(width: 480, height: 500)
+            return RCMMLayout.onboardingSize
         case .extensionCleanup:
             return NSSize(width: 540, height: 360)
         case .updatePrompt:
@@ -53,7 +53,7 @@ enum AppWindowDestination: Hashable {
     var maxSize: NSSize? {
         switch self {
         case .onboarding:
-            return NSSize(width: 480, height: 500)
+            return RCMMLayout.onboardingSize
         case .extensionCleanup, .updatePrompt:
             return nil
         }

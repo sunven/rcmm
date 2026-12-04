@@ -17,13 +17,13 @@ struct AboutTab: View {
             Image(nsImage: appIcon)
                 .resizable()
                 .interpolation(.high)
-                .frame(width: 84, height: 84)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .frame(width: 80, height: 80)
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
 
             Text("rcmm")
-                .font(.system(size: 24, weight: .semibold, design: .rounded))
+                .font(.system(size: 24, weight: .medium, design: .rounded))
                 .foregroundStyle(RCMMColor.textPrimary)
-                .padding(.top, 14)
+                .padding(.top, 16)
 
             Text("Right Click Menu Manager")
                 .font(RCMMFont.secondary)
@@ -31,11 +31,18 @@ struct AboutTab: View {
                 .padding(.top, 2)
 
             Text("版本 \(presentation.displayVersion)")
+                .monospacedDigit()
                 .font(RCMMFont.caption)
-                .foregroundStyle(RCMMColor.textFaint)
-                .padding(.top, 1)
+                .foregroundStyle(RCMMColor.textMuted)
+                .padding(.top, 2)
 
-            VStack(spacing: 10) {
+            Text("管理 Finder 右键菜单中的应用、命令和文件模板")
+                .font(RCMMFont.secondary)
+                .foregroundStyle(RCMMColor.textSecondary)
+                .multilineTextAlignment(.center)
+                .padding(.top, 24)
+
+            VStack(spacing: 12) {
                 Text(presentation.statusText)
                     .font(RCMMFont.secondary)
                     .foregroundStyle(RCMMColor.textMuted)

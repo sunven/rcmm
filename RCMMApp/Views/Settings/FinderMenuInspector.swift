@@ -13,7 +13,7 @@ struct FinderMenuInspector: View {
         Group {
             if let summary {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 16) {
                         header(summary)
                         statusPanel(summary)
                         detailPanel(summary)
@@ -23,13 +23,13 @@ struct FinderMenuInspector: View {
                             newFilePanel(config)
                         }
                     }
-                    .padding(14)
+                    .padding(16)
                 }
             } else {
                 placeholder
             }
         }
-        .frame(minWidth: 300, maxWidth: 330, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(RCMMColor.window)
     }
 
@@ -44,7 +44,7 @@ struct FinderMenuInspector: View {
                 .font(RCMMFont.emptyTitle)
                 .foregroundStyle(RCMMColor.textPrimary)
 
-            Text("状态、路径、脚本同步和编辑器会显示在这里。")
+            Text("查看状态和路径，编辑菜单项")
                 .font(RCMMFont.secondary)
                 .foregroundStyle(RCMMColor.textMuted)
                 .multilineTextAlignment(.center)
@@ -55,7 +55,7 @@ struct FinderMenuInspector: View {
 
     private func header(_ summary: FinderMenuEntrySummary) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 10) {
+            HStack(alignment: .center, spacing: 12) {
                 icon(for: summary)
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -72,7 +72,6 @@ struct FinderMenuInspector: View {
                 Spacer(minLength: 0)
             }
 
-            FinderMenuStatusBadge(summary: summary)
         }
         .padding(.bottom, 2)
     }
@@ -85,7 +84,7 @@ struct FinderMenuInspector: View {
                     .foregroundStyle(FinderMenuStatusStyle.color(for: summary.statusKind))
                     .frame(width: 18)
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(statusTitle(for: summary))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(RCMMColor.textPrimary)
@@ -104,7 +103,7 @@ struct FinderMenuInspector: View {
                 }
             }
 
-            if summary.statusKind != .ready,
+            if summary.statusKind != .ready, summary.statusKind != .syncing,
                let statusDetail = summary.statusDetail,
                !statusDetail.isEmpty {
                 RCMMCodeBlock(text: statusDetail)
@@ -162,7 +161,7 @@ struct FinderMenuInspector: View {
             }
         case .composite:
             RCMMPanel(title: "组合命令") {
-                Text("组合命令在独立设置页中创建和编辑。")
+                Text("组合命令在独立设置页中创建和编辑")
                     .font(RCMMFont.secondary)
                     .foregroundStyle(RCMMColor.textMuted)
 
@@ -210,24 +209,24 @@ struct FinderMenuInspector: View {
             Image(nsImage: NSWorkspace.shared.icon(forFile: appPath))
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .frame(width: 30, height: 30)
+                .frame(width: 32, height: 32)
         } else if let symbolName = summary.symbolName {
             Image(systemName: symbolName)
-                .font(.system(size: 20, weight: .medium))
+                .font(.system(size: 20, weight: .regular))
                 .foregroundStyle(RCMMColor.textMuted)
-                .frame(width: 30, height: 30)
+                .frame(width: 32, height: 32)
         } else {
             Image(systemName: "app")
-                .font(.system(size: 20, weight: .medium))
+                .font(.system(size: 20, weight: .regular))
                 .foregroundStyle(RCMMColor.textMuted)
-                .frame(width: 30, height: 30)
+                .frame(width: 32, height: 32)
         }
     }
 
     private func statusTitle(for summary: FinderMenuEntrySummary) -> String {
         switch summary.statusKind {
         case .ready:
-            return "已启用并已发布"
+            return "已同步到 Finder"
         case .syncing:
             return "正在同步"
         case .failed:
@@ -258,19 +257,19 @@ struct FinderMenuInspector: View {
     private func statusExplanation(for summary: FinderMenuEntrySummary) -> String {
         switch summary.statusKind {
         case .ready:
-            return "配置已发布，Finder 右键菜单可以正常使用。"
+            return "右键菜单可以使用此操作"
         case .syncing:
-            return "配置正在等待脚本同步，稍后会自动更新。"
+            return "配置正在等待脚本同步，稍后会自动更新"
         case .failed:
-            return "脚本同步失败，需要检查命令或模板配置。"
+            return "脚本同步失败，需要检查命令或模板配置"
         case .unavailable:
-            return "当前配置缺少可执行目标，Finder 中不会正常工作。"
+            return "当前配置缺少可执行目标，Finder 中不会正常工作"
         case .partiallyAvailable:
-            return "部分步骤可用，但仍有阻塞问题需要处理。"
+            return "部分步骤可用，但仍有阻塞问题需要处理"
         case .warning:
-            return "配置可用，但存在建议修复的警告。"
+            return "配置可用，但存在建议修复的警告"
         case .disabled:
-            return "用户已停用此项，Finder 菜单不会显示它。"
+            return "用户已停用此项，Finder 菜单不会显示它"
         case .system:
             return "此开关控制 rcmm 的 Finder 扩展入口。服务入口可在“系统服务”中单独管理。"
         }
@@ -281,11 +280,11 @@ struct FinderMenuInspector: View {
         case .ready, .system:
             return nil
         case .syncing:
-            return "等待同步完成，完成后状态会变为就绪。"
+            return nil
         case .failed, .unavailable, .partiallyAvailable, .warning:
-            return "修复下方配置后保存。"
+            return "修复下方配置后保存"
         case .disabled:
-            return "打开开关后才会显示在 Finder 中。"
+            return "打开开关后才会显示在 Finder 中"
         }
     }
 }

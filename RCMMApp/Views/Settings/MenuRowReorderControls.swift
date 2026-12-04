@@ -30,12 +30,13 @@ struct MenuRowActionsMenu: View {
                 }
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(RCMMFont.icon)
                     .foregroundStyle(RCMMColor.textMuted)
-                    .frame(width: 22, height: 22)
+                    .frame(width: 24, height: 24)
                     .contentShape(Rectangle())
             }
             .menuStyle(.borderlessButton)
+            .tint(RCMMColor.textMuted)
             .menuIndicator(.hidden)
             .fixedSize()
             .help("更多操作")

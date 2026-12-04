@@ -11,13 +11,13 @@ struct VerifyStepView: View {
     @State private var directoryError: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("验证 Finder 右键菜单")
                     .font(RCMMFont.pageTitle)
                     .foregroundStyle(RCMMColor.textPrimary)
 
-                Text("在 Finder 中试一次，确认右键菜单可以打开应用。")
+                Text("在 Finder 中试一次，确认右键菜单可以打开应用")
                     .font(RCMMFont.secondary)
                     .foregroundStyle(RCMMColor.textMuted)
             }
@@ -25,12 +25,12 @@ struct VerifyStepView: View {
             statusLine
 
             if !verification.items(in: configStore).isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     ForEach(verification.items(in: configStore)) { item in
                         VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 6) {
+                            HStack(spacing: 8) {
                                 Image(systemName: itemSymbol(for: item))
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .font(RCMMFont.smallIcon)
                                     .foregroundStyle(itemColor(for: item))
                                     .frame(width: 14)
 
@@ -52,7 +52,7 @@ struct VerifyStepView: View {
             }
 
             if verification.targets.isEmpty {
-                Text("请返回上一步添加应用。")
+                Text("请返回上一步添加应用")
                     .font(RCMMFont.caption)
                     .foregroundStyle(RCMMColor.textMuted)
             }
@@ -62,9 +62,9 @@ struct VerifyStepView: View {
                 instructionRow(2, "点击菜单中列出的任意一个应用")
                 instructionRow(3, "确认应用打开到测试目录")
 
-                Text("如使用子菜单模式，请先展开 rcmm 菜单。")
+                Text("如使用子菜单模式，请先展开 rcmm 菜单")
                     .font(RCMMFont.caption)
-                    .foregroundStyle(RCMMColor.textFaint)
+                    .foregroundStyle(RCMMColor.textMuted)
             }
 
             HStack(spacing: 8) {
@@ -94,7 +94,7 @@ struct VerifyStepView: View {
 
             DisclosureGroup("菜单未出现", isExpanded: $showsRecovery) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("先关闭 Finder 右键菜单，重新打开；如仍未出现，请确认系统设置中已启用当前版本的 Finder 扩展。")
+                    Text("先关闭 Finder 右键菜单，重新打开；如仍未出现，请确认系统设置中已启用当前版本的 Finder 扩展")
                         .font(RCMMFont.caption)
                         .foregroundStyle(RCMMColor.textMuted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -108,7 +108,7 @@ struct VerifyStepView: View {
                         .controlSize(.small)
                     }
                 }
-                .padding(.top, 6)
+                .padding(.top, 8)
                 .padding(.leading, 2)
             }
             .font(RCMMFont.secondary)
@@ -125,7 +125,7 @@ struct VerifyStepView: View {
     @ViewBuilder
     private var statusLine: some View {
         if verification.phase == .syncing {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
                 Text("正在同步所选应用…")
                     .font(RCMMFont.secondary)
@@ -148,12 +148,8 @@ struct VerifyStepView: View {
     }
 
     private func instructionRow(_ index: Int, _ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("\(index)")
-                .font(.system(size: 10, weight: .semibold, design: .rounded))
-                .foregroundStyle(RCMMColor.accentText)
-                .frame(width: 16, height: 16)
-                .background(Circle().fill(RCMMColor.accentSoft))
+        HStack(alignment: .center, spacing: 8) {
+            RCMMSequenceNumber(value: index)
 
             Text(text)
                 .font(RCMMFont.secondary)
@@ -190,7 +186,7 @@ struct VerifyStepView: View {
                 .appendingPathComponent("Finder Test", isDirectory: true)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             if !NSWorkspace.shared.open(directory) {
-                directoryError = "无法打开测试目录，请重试。"
+                directoryError = "无法打开测试目录，请重试"
             }
         } catch {
             directoryError = "无法创建测试目录：\(error.localizedDescription)"

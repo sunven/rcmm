@@ -4,6 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct CompositeCommandsTab: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(SettingsDraftStore.self) private var drafts
     @Environment(ApplicationDiscoveryCoordinator.self) private var applicationDiscovery
     @Environment(AppCoordinator.self) private var appCoordinator
@@ -25,14 +26,14 @@ struct CompositeCommandsTab: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 24) {
                     header
 
                     if composites.isEmpty {
                         emptyState
                     } else {
                         sectionHeader("我的组合命令", count: composites.count)
-                        VStack(spacing: 10) {
+                        VStack(spacing: 12) {
                             ForEach(composites) { config in
                                 commandCard(config)
                                     .id(config.id.uuidString)
@@ -42,7 +43,7 @@ struct CompositeCommandsTab: View {
 
                     sectionHeader("内置模板", count: nil)
                     if applicationDiscovery.isScanning {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 8) {
                             ProgressView().controlSize(.small)
                             Text("正在检查模板依赖…")
                                 .font(RCMMFont.caption)
@@ -53,7 +54,7 @@ struct CompositeCommandsTab: View {
                     }
                     templates
                 }
-                .padding(18)
+                .padding(RCMMLayout.pageInset)
             }
             .background(RCMMColor.window)
             .onAppear {
@@ -126,7 +127,7 @@ struct CompositeCommandsTab: View {
                 pendingDeletion = nil
             }
         } message: {
-            Text("删除后，该组合命令也会从 Finder 右键菜单中移除，未保存的修改也会删除。")
+            Text("删除后，该组合命令也会从 Finder 右键菜单中移除，未保存的修改也会删除")
         }
     }
 
@@ -185,7 +186,7 @@ struct CompositeCommandsTab: View {
         VStack(spacing: 8) {
             CompositeCommandTemplateCard(
                 title: "编辑器 + Terminal",
-                description: "用首选编辑器打开目标，再打开 Terminal。",
+                description: "用首选编辑器打开目标，再打开 Terminal",
                 iconName: "rectangle.split.2x1",
                 requirements: editorTerminalRequirements,
                 isEnabled: !applicationDiscovery.isScanning && applicationDiscovery.editorTerminalPresetAvailable,
@@ -194,7 +195,7 @@ struct CompositeCommandsTab: View {
 
             CompositeCommandTemplateCard(
                 title: "编辑器 + Terminal + Shell",
-                description: "打开编辑器和 Terminal，并预留一个可编辑的 Shell 步骤。",
+                description: "打开编辑器和 Terminal，并预留一个可编辑的 Shell 步骤",
                 iconName: "terminal",
                 requirements: editorTerminalRequirements,
                 isEnabled: !applicationDiscovery.isScanning && applicationDiscovery.editorTerminalPresetAvailable,
@@ -203,7 +204,7 @@ struct CompositeCommandsTab: View {
 
             CompositeCommandTemplateCard(
                 title: "应用 + Terminal",
-                description: "选择任意应用，与 Terminal 一起打开当前目标。",
+                description: "选择任意应用，与 Terminal 一起打开当前目标",
                 iconName: "app.connected.to.app.below.fill",
                 requirements: applicationDiscovery.terminalPresetAvailable
                     ? "需要选择一个应用"
@@ -218,15 +219,15 @@ struct CompositeCommandsTab: View {
         let summary = summary(for: config)
         let draft = drafts.composite(for: config)
 
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
                 Image(systemName: draft.iconName ?? "rectangle.stack.badge.play")
-                    .font(.system(size: 17, weight: .medium))
+                    .font(RCMMFont.icon)
                     .foregroundStyle(RCMMColor.textSecondary)
-                    .frame(width: 26)
+                    .frame(width: 28)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 5) {
+                    HStack(spacing: 4) {
                         Text(draft.name.nilIfBlank ?? "未命名组合命令")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(RCMMColor.textPrimary)
@@ -235,7 +236,7 @@ struct CompositeCommandsTab: View {
                         if drafts.hasChanges(.composite(config.id)) {
                             Circle()
                                 .fill(RCMMColor.accent)
-                                .frame(width: 5, height: 5)
+                                .frame(width: 4, height: 4)
                                 .help("有未保存的修改")
                         }
                     }
@@ -297,7 +298,7 @@ struct CompositeCommandsTab: View {
             )
             EditorSaveBar(key: .composite(config.id))
         }
-        .padding(12)
+        .padding(RCMMLayout.panelInset)
         .background(compositeCardBackground)
     }
 
@@ -324,13 +325,15 @@ struct CompositeCommandsTab: View {
             Image(systemName: "ellipsis")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(RCMMColor.textMuted)
-                .frame(width: 22, height: 22)
+                .frame(width: 24, height: 24)
                 .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)
+        .tint(RCMMColor.textMuted)
         .menuIndicator(.hidden)
         .fixedSize()
         .help("更多操作")
+        .accessibilityLabel("组合命令操作")
     }
 
     private func requestDeletion(of config: CompositeMenuItemConfig) {
@@ -358,7 +361,7 @@ struct CompositeCommandsTab: View {
                 Text("还没有组合命令")
                     .font(RCMMFont.emptyTitle)
                     .foregroundStyle(RCMMColor.textPrimary)
-                Text("从下方模板开始，或创建一个空白组合命令。")
+                Text("从下方模板开始，或创建一个空白组合命令")
                     .font(RCMMFont.secondary)
                     .foregroundStyle(RCMMColor.textMuted)
             }
@@ -371,13 +374,13 @@ struct CompositeCommandsTab: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity)
         .background(compositeCardBackground)
     }
 
     private func sectionHeader(_ title: String, count: Int?) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             Text(title)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(RCMMColor.textPrimary)
@@ -414,7 +417,7 @@ struct CompositeCommandsTab: View {
     private func scrollToFocused(_ proxy: ScrollViewProxy) {
         guard let targetID = locallyFocusedCompositeID ?? focusCompositeID else { return }
         DispatchQueue.main.async {
-            withAnimation(.easeInOut(duration: 0.2)) {
+            withAnimation(reduceMotion ? nil : RCMMMotion.transition) {
                 proxy.scrollTo(targetID, anchor: .top)
             }
         }
@@ -479,9 +482,9 @@ private struct CompositeCommandTemplateCard: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: iconName)
-                .font(.system(size: 16, weight: .medium))
+                .font(RCMMFont.icon)
                 .foregroundStyle(RCMMColor.textSecondary)
-                .frame(width: 26)
+                .frame(width: 28)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -503,7 +506,7 @@ private struct CompositeCommandTemplateCard: View {
                 .controlSize(.small)
                 .disabled(!isEnabled)
         }
-        .padding(11)
+        .padding(RCMMLayout.panelInset)
         .background(compositeCardBackground)
     }
 }
@@ -539,7 +542,7 @@ private struct CompositeAppStepSelectionSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(title)
                         .font(RCMMFont.sheetTitle)
                         .foregroundStyle(RCMMColor.textPrimary)
@@ -561,7 +564,7 @@ private struct CompositeAppStepSelectionSheet: View {
                 Spacer()
             } else if applicationDiscovery.apps.isEmpty {
                 Spacer()
-                VStack(spacing: 10) {
+                VStack(spacing: 12) {
                     Text("未发现可用应用")
                         .font(RCMMFont.secondary)
                         .foregroundStyle(RCMMColor.textMuted)
@@ -577,7 +580,7 @@ private struct CompositeAppStepSelectionSheet: View {
                         onSelect(app)
                         dismiss()
                     } label: {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 12) {
                             Image(nsImage: NSWorkspace.shared.icon(forFile: app.path))
                                 .resizable()
                                 .frame(width: 24, height: 24)
@@ -591,7 +594,7 @@ private struct CompositeAppStepSelectionSheet: View {
                             }
                             Spacer()
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(RCMMFont.smallIcon)
                                 .foregroundStyle(RCMMColor.textFaint)
                         }
                         .contentShape(Rectangle())
@@ -614,7 +617,7 @@ private struct CompositeAppStepSelectionSheet: View {
             }
             .padding(16)
         }
-        .frame(width: 470, height: 460)
+        .frame(width: 480, height: 520)
         .background(RCMMColor.window)
         .task {
             await applicationDiscovery.refresh()
@@ -648,6 +651,6 @@ private struct CompositeAppStepSelectionSheet: View {
 }
 
 private var compositeCardBackground: some View {
-    RoundedRectangle(cornerRadius: 8, style: .continuous)
+    RoundedRectangle(cornerRadius: RCMMLayout.panelRadius, style: .continuous)
         .fill(RCMMColor.surface)
 }

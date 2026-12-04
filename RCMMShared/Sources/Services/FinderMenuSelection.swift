@@ -29,6 +29,6 @@ public enum FinderMenuSelection: Sendable {
             }
         }
 
-        return ids.first
+        return nil
     }
 }
