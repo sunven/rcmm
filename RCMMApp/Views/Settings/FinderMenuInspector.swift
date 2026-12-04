@@ -241,7 +241,7 @@ struct FinderMenuInspector: View {
         case .disabled:
             return "已停用"
         case .system:
-            return "内置系统菜单项"
+            return "rcmm 内置菜单项"
         }
     }
 
@@ -272,7 +272,7 @@ struct FinderMenuInspector: View {
         case .disabled:
             return "用户已停用此项，Finder 菜单不会显示它。"
         case .system:
-            return "这是 rcmm 内置的系统菜单项。"
+            return "此开关控制 rcmm 的 Finder 扩展入口。服务入口可在“系统服务”中单独管理。"
         }
     }
 

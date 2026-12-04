@@ -158,8 +158,8 @@ public enum FinderMenuEntrySummaryBuilder: Sendable {
         case .builtIn(let item):
             return Presentation(
                 kind: .builtIn,
-                typeLabel: "系统",
-                subtitle: "系统菜单项",
+                typeLabel: "内置",
+                subtitle: "rcmm 内置菜单项",
                 symbolName: item.iconName,
                 appPath: nil,
                 allowsDelete: false,

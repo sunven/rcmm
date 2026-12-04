@@ -35,7 +35,7 @@ public enum MenuEntryStatusResolver: Sendable {
         if case .builtIn(let item) = entry, !item.type.requiresPublishedScript {
             return MenuEntryStatus(
                 kind: .system,
-                text: "系统",
+                text: "内置",
                 detail: "内置 Finder 菜单功能"
             )
         }

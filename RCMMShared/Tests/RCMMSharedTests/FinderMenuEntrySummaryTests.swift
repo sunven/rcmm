@@ -17,7 +17,7 @@ struct FinderMenuEntrySummaryTests {
 
         #expect(summary.kind == .builtIn)
         #expect(summary.title == "拷贝路径")
-        #expect(summary.typeLabel == "系统")
+        #expect(summary.typeLabel == "内置")
         #expect(summary.statusKind == .system)
         #expect(summary.allowsDelete == false)
     }

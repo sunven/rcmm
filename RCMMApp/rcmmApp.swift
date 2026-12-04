@@ -26,6 +26,7 @@ struct rcmmApp: App {
                 .environment(appModel.extensionHealthMonitor)
                 .environment(appModel.appFlowCoordinator)
                 .environment(appModel.applicationDiscoveryCoordinator)
+                .environment(appModel.systemServicesCoordinator)
                 .onDisappear {
                     ActivationPolicyManager.hideToMenuBar()
                 }

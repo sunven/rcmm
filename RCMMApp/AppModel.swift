@@ -10,8 +10,13 @@ final class AppModel {
     let windowCoordinator: WindowCoordinator
     let updateCoordinator: UpdateCoordinator
     let appFlowCoordinator: AppFlowCoordinator
+    let systemServicesCoordinator: SystemServicesCoordinator
 
     init(forPreview: Bool = false) {
+        self.systemServicesCoordinator = SystemServicesCoordinator(
+            service: SystemServicesService(),
+            restartFinder: { try PluginKitService.restartFinder() }
+        )
         if !forPreview {
             ConfigurationMigrationService().migrateIfNeeded()
         }

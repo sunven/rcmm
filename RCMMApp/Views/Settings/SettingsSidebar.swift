@@ -4,7 +4,7 @@ import SwiftUI
 struct SettingsSidebar: View {
     @Binding var selection: SettingsDestination
 
-    private let menuDestinations: [SettingsDestination] = [.finderMenu, .newFile, .compositeCommands]
+    private let menuDestinations: [SettingsDestination] = [.finderMenu, .systemServices, .newFile, .compositeCommands]
     private let appDestinations: [SettingsDestination] = [.general, .about]
 
     var body: some View {

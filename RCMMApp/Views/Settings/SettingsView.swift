@@ -61,6 +61,8 @@ struct SettingsView: View {
                     selectedDestination = .compositeCommands
                 }
             )
+        case .systemServices:
+            SystemServicesTab()
         case .newFile:
             NewFileSettingsTab()
         case .compositeCommands:

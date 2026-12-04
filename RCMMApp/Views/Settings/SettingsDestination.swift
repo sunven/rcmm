@@ -2,6 +2,7 @@ import SwiftUI
 
 enum SettingsDestination: String, CaseIterable, Identifiable {
     case finderMenu
+    case systemServices
     case newFile
     case compositeCommands
     case general
@@ -13,6 +14,8 @@ enum SettingsDestination: String, CaseIterable, Identifiable {
         switch self {
         case .finderMenu:
             return "Finder 菜单"
+        case .systemServices:
+            return "系统服务"
         case .newFile:
             return "新建文件"
         case .compositeCommands:
@@ -28,6 +31,8 @@ enum SettingsDestination: String, CaseIterable, Identifiable {
         switch self {
         case .finderMenu:
             return "list.bullet"
+        case .systemServices:
+            return "gearshape.2"
         case .newFile:
             return "document.badge.plus"
         case .compositeCommands:
