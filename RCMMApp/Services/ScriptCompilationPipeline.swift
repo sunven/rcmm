@@ -5,6 +5,7 @@ struct ScriptCompilationOutcome: Hashable, Sendable {
     let results: [ScriptSyncResult]
     let publishStates: [String: ScriptPublishState]
     let errorRecords: [ErrorRecord]
+    var configurationError: String? = nil
 }
 
 protocol ScriptCompilationNotifying {
@@ -60,7 +61,16 @@ final class ScriptCompilationPipeline: @unchecked Sendable {
     func publishCurrentConfiguration() async -> ScriptCompilationOutcome {
         await withCheckedContinuation { continuation in
             Self.publishQueue.async {
-                let entries = self.configService.loadEntries()
+                let entries: [MenuEntry]
+                do { entries = try self.configService.loadEntriesOrThrow() }
+                catch {
+                    continuation.resume(returning: ScriptCompilationOutcome(
+                        results: [], publishStates: self.publishStore.loadAll(),
+                        errorRecords: self.errorQueue.loadAll(),
+                        configurationError: "读取配置失败，已停止脚本发布：\(error.localizedDescription)"
+                    ))
+                    return
+                }
                 self.iconPublisher.publishIcons(for: entries)
                 let results = self.installer.syncScripts(with: entries)
                 self.notifier.postConfigChanged()
@@ -68,7 +78,8 @@ final class ScriptCompilationPipeline: @unchecked Sendable {
                     returning: ScriptCompilationOutcome(
                         results: results,
                         publishStates: self.publishStore.loadAll(),
-                        errorRecords: self.errorQueue.loadAll()
+                        errorRecords: self.errorQueue.loadAll(),
+                        configurationError: self.installer.configurationError
                     )
                 )
             }

@@ -103,6 +103,11 @@ enum CustomCommandValidator: Sendable {
             }
         }
 
+        if item.executionMode == .selectedPath && CommandTemplateProcessor.hasUnsafePlaceholderContext(command) {
+            issues.append(issue(.unsafePlaceholderContext, .error,
+                "占位符须直接用作 Shell 参数，不能嵌入引号、命令替换、here-document 或被转义。"))
+        }
+
         for pattern in ShellCommandSafety.dangerousPatterns(in: command) {
             issues.append(
                 issue(

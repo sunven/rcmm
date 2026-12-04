@@ -42,7 +42,7 @@ final class AppCoordinator {
         self.configStore = configStore
         self.scriptCompilationPipeline = scriptCompilationPipeline
 
-        guard startsServices else { return }
+        guard startsServices, configStore.configurationError == nil else { return }
 
         // 启动同步同时承担已有加载错误的修复，避免连续发布两次。
         syncScriptsInBackground()
@@ -55,9 +55,12 @@ final class AppCoordinator {
         )
     }
 
-    convenience init(forPreview: Bool) {
+    convenience init(forPreview: Bool, configurationLoadError: String? = nil) {
         guard forPreview else {
-            self.init()
+            self.init(
+                configStore: MenuConfigStore(initializationError: configurationLoadError),
+                scriptCompilationPipeline: ScriptCompilationPipeline()
+            )
             return
         }
 
@@ -107,8 +110,9 @@ final class AppCoordinator {
     /// 无论闭包走的是 `MenuConfigStore` 的具名方法还是直接改 `menuEntries`，落盘都由这里保证。
     @discardableResult
     func edit<T>(_ body: (MenuConfigStore) -> T) -> T {
+        let previous = configStore.menuEntries
         let result = body(configStore)
-        persistAndPublish()
+        if !persistAndPublish() { configStore.menuEntries = previous }
         return result
     }
 
@@ -125,9 +129,11 @@ final class AppCoordinator {
         persistAndPublish()
     }
 
-    private func persistAndPublish() {
-        configStore.saveEntries()
+    @discardableResult
+    private func persistAndPublish() -> Bool {
+        guard configStore.saveEntries() else { return false }
         syncScriptsInBackground()
+        return true
     }
 
     // MARK: - Menu Presentation Mode
@@ -136,7 +142,7 @@ final class AppCoordinator {
     /// 避免为一个枚举触发全量 AppleScript 重编译。
     func updateMenuPresentationMode(_ mode: MenuPresentationMode) {
         guard configStore.menuPresentationMode != mode else { return }
-        configStore.saveMenuPresentationMode(mode)
+        guard configStore.saveMenuPresentationMode(mode) else { return }
         DarwinNotificationCenter.shared.post(NotificationNames.configChanged)
     }
 
@@ -180,6 +186,11 @@ final class AppCoordinator {
         activePublicationCount -= 1
         configStore.scriptPublishStates = outcome.publishStates
         configStore.loadErrors()
+        if let error = outcome.configurationError {
+            configStore.configurationError = error
+            autoRepairMessage = nil
+            return
+        }
 
         guard !targets.isEmpty else { return }
 

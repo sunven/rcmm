@@ -182,3 +182,41 @@ private final class MissingAppGroupFileManager: FileManager {
         nil
     }
 }
+
+@Suite("存储故障回归")
+struct PreferencesFailureRegressionTests {
+    @Test("无法写入时返回失败，且不崩溃")
+    func writeFailureIsReported() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("config.plist")
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        let store = SharedPreferencesStore(propertyListURL: url)
+        #expect(!store.set("value", forKey: "key"))
+        #expect(throws: (any Error).self) { try store.transaction { $0["key"] = "value" } }
+    }
+
+    @Test("损坏的 plist 不被空配置或普通写入替换")
+    func corruptPlistIsPreserved() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let url = root.appendingPathComponent("config.plist")
+        let original = Data("broken plist".utf8)
+        try original.write(to: url)
+        let store = SharedPreferencesStore(propertyListURL: url)
+        #expect(!store.set(true, forKey: "flag"))
+        #expect(throws: (any Error).self) { try SharedConfigService(preferences: store).loadEntriesOrThrow() }
+        #expect(try Data(contentsOf: url) == original)
+    }
+
+    @Test("锁文件无法打开时禁止无锁写入")
+    func lockFailurePreventsMutation() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("config.plist")
+        try FileManager.default.createDirectory(at: url.appendingPathExtension("lock"), withIntermediateDirectories: true)
+        #expect(!SharedPreferencesStore(propertyListURL: url).set("value", forKey: "key"))
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+}

@@ -33,6 +33,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Test release scripts
+        run: |
+          bash scripts/test-render-appcast.sh
+          bash scripts/test-render-release-notes.sh
+          bash scripts/test-sign-sparkle-update.sh
+
       - name: Cache SPM dependencies
         uses: actions/cache@v4
         with:
@@ -80,37 +86,9 @@ jobs:
         env:
           SPARKLE_PRIVATE_ED_KEY: ${{ secrets.SPARKLE_PRIVATE_ED_KEY }}
         run: |
-          if [[ -z "${SPARKLE_PRIVATE_ED_KEY:-}" ]]; then
-            echo "Missing required secret: SPARKLE_PRIVATE_ED_KEY" >&2
-            exit 1
-          fi
-
-          sign_update="build/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update"
-          if [[ ! -x "$sign_update" ]]; then
-            echo "Missing Sparkle sign_update tool at $sign_update" >&2
-            find build/SourcePackages -name sign_update -print >&2
-            exit 1
-          fi
-
-          mkdir -p build/sparkle
-          private_key_file="build/sparkle/private_key.pem"
-          printf '%s' "$SPARKLE_PRIVATE_ED_KEY" > "$private_key_file"
-          chmod 600 "$private_key_file"
-
-          zip_path="dist/rcmm-${{ steps.normalized.outputs.display_version }}.zip"
-          signature_output="$("$sign_update" --ed-key-file "$private_key_file" "$zip_path")"
-          signature="$(printf '%s\n' "$signature_output" | sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' | head -n 1)"
-          length="$(printf '%s\n' "$signature_output" | sed -n 's/.*length="\([^"]*\)".*/\1/p' | head -n 1)"
-
-          if [[ -z "$signature" || -z "$length" ]]; then
-            echo "Unable to parse Sparkle signature output:" >&2
-            printf '%s\n' "$signature_output" >&2
-            exit 1
-          fi
-
-          rm -f "$private_key_file"
-          echo "signature=$signature" >> "$GITHUB_OUTPUT"
-          echo "length=$length" >> "$GITHUB_OUTPUT"
+          bash scripts/sign-sparkle-update.sh \
+            build/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update \
+            "dist/rcmm-${{ steps.normalized.outputs.display_version }}.zip"
 
       - name: Generate release notes
         run: |
@@ -176,6 +154,6 @@ jobs:
         with:
           name: release-build-logs
           path: |
-            build/
-            dist/
+            build/*.log
+            build/release-notes.md
           retention-days: 7

@@ -17,6 +17,7 @@ import Observation
 final class MenuConfigStore {
     // MARK: - State
 
+    var configurationError: String?
     var menuEntries: [MenuEntry] = []
     var menuPresentationMode: MenuPresentationMode = .flat
     var scriptPublishStates: [String: ScriptPublishState] = [:]
@@ -24,6 +25,7 @@ final class MenuConfigStore {
 
     // MARK: - Dependencies
 
+    private let initializationError: String?
     private let configService: SharedConfigService
     private let publishStore: ScriptPublishStore
     private let errorQueue: SharedErrorQueue
@@ -33,13 +35,16 @@ final class MenuConfigStore {
     init(
         configService: SharedConfigService = SharedConfigService(),
         publishStore: ScriptPublishStore = ScriptPublishStore(),
-        errorQueue: SharedErrorQueue = SharedErrorQueue()
+        errorQueue: SharedErrorQueue = SharedErrorQueue(),
+        initializationError: String? = nil
     ) {
+        self.initializationError = initializationError
         self.configService = configService
         self.publishStore = publishStore
         self.errorQueue = errorQueue
         loadMenuPresentationMode()
-        loadMenuEntries()
+        if let initializationError { configurationError = initializationError }
+        else { loadMenuEntries() }
         loadPublishStates()
         loadErrors()
     }
@@ -50,41 +55,61 @@ final class MenuConfigStore {
         menuPresentationMode = configService.loadMenuPresentationMode()
     }
 
-    func saveMenuPresentationMode(_ mode: MenuPresentationMode) {
-        guard menuPresentationMode != mode else { return }
-        menuPresentationMode = mode
-        configService.saveMenuPresentationMode(mode)
+    @discardableResult
+    func saveMenuPresentationMode(_ mode: MenuPresentationMode) -> Bool {
+        if let initializationError { configurationError = initializationError; return false }
+        do {
+            try configService.saveMenuPresentationModeOrThrow(mode)
+            menuPresentationMode = mode
+            configurationError = nil
+            return true
+        } catch {
+            configurationError = "保存菜单展示方式失败：\(error.localizedDescription)"
+            return false
+        }
     }
 
     // MARK: - Menu Entries
 
-    /// 加载菜单配置；首次启动时创建默认 Terminal 配置
     func loadMenuEntries() {
-        let loadedEntries = migrateCompositeCommandTemplatesIfNeeded(configService.loadEntries())
-
-        if loadedEntries.isEmpty {
-            let terminalConfig = MenuItemConfig(
-                appName: "Terminal",
-                bundleId: "com.apple.Terminal",
-                appPath: "/System/Applications/Utilities/Terminal.app"
-            )
-            menuEntries = [
-                .custom(terminalConfig),
-            ] + BuiltInType.allCases.map { type in
-                MenuEntry.builtIn(BuiltInMenuItem(type: type, isEnabled: true))
-            } + [
-                .newFile(NewFileMenuConfig()),
-            ]
-            configService.saveEntries(menuEntries)
-        } else {
-            menuEntries = ensureBuiltInEntriesIfNeeded(
-                ensurePrimaryNewFileMenuIfNeeded(loadedEntries)
-            )
+        if let initializationError { configurationError = initializationError; return }
+        do {
+            let loaded = try configService.loadEntriesOrThrow()
+            if loaded.isEmpty {
+                // An intentionally empty (or future-only) configuration is not first launch.
+                guard !configService.hasSavedEntriesData else {
+                    menuEntries = loaded
+                    configurationError = nil
+                    return
+                }
+                let terminal = MenuItemConfig(appName: "Terminal", bundleId: "com.apple.Terminal",
+                                              appPath: "/System/Applications/Utilities/Terminal.app")
+                menuEntries = [.custom(terminal)] + BuiltInType.allCases.map {
+                    .builtIn(BuiltInMenuItem(type: $0, isEnabled: true))
+                } + [.newFile(NewFileMenuConfig())]
+            } else {
+                menuEntries = ensureBuiltInEntriesIfNeeded(
+                    ensurePrimaryNewFileMenuIfNeeded(migrateCompositeCommandTemplatesIfNeeded(loaded))
+                )
+            }
+            if menuEntries != loaded { try configService.saveEntriesOrThrow(menuEntries) }
+            configurationError = nil
+        } catch {
+            configurationError = "无法读取或保存配置，原文件已保留：\(error.localizedDescription)"
         }
     }
 
-    func saveEntries() {
-        configService.saveEntries(menuEntries)
+    @discardableResult
+    func saveEntries() -> Bool {
+        if let initializationError { configurationError = initializationError; return false }
+        do {
+            try configService.saveEntriesOrThrow(menuEntries)
+            configurationError = nil
+            return true
+        } catch {
+            configurationError = "保存配置失败，修改尚未保存：\(error.localizedDescription)"
+            return false
+        }
     }
 
     var primaryNewFileMenu: NewFileMenuConfig? {
@@ -108,7 +133,6 @@ final class MenuConfigStore {
             return entries
         }
 
-        configService.saveEntries(result.entries)
         return result.entries
     }
 
@@ -121,12 +145,10 @@ final class MenuConfigStore {
             }
         guard !missingBuiltIns.isEmpty else { return entries }
         let updated = entries + missingBuiltIns
-        configService.saveEntries(updated)
         return updated
     }
 
     private func migrateCompositeCommandTemplatesIfNeeded(_ entries: [MenuEntry]) -> [MenuEntry] {
-        var didChange = false
         let migratedEntries = entries.map { entry -> MenuEntry in
             guard case .composite(var config) = entry else {
                 return entry
@@ -134,6 +156,10 @@ final class MenuConfigStore {
 
             for index in config.steps.indices {
                 let step = config.steps[index]
+                if step.kind == .shell && step.commandTemplate == "echo \"当前目标：{path}\"" {
+                    config.steps[index].commandTemplate = "printf '当前目标：%s\\n' {path}"
+                    continue
+                }
                 let migratedTemplate = CompositeCommandTemplates.migratedVSCodeStepTemplate(
                     bundleId: step.bundleId,
                     template: step.commandTemplate
@@ -141,15 +167,11 @@ final class MenuConfigStore {
                 guard migratedTemplate != step.commandTemplate else { continue }
 
                 config.steps[index].commandTemplate = migratedTemplate
-                didChange = true
             }
 
             return .composite(config)
         }
 
-        if didChange {
-            configService.saveEntries(migratedEntries)
-        }
         return migratedEntries
     }
 

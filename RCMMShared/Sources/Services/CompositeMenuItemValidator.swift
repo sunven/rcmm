@@ -143,6 +143,11 @@ enum CompositeMenuItemValidator: Sendable {
             )
         }
 
+        if CommandTemplateProcessor.hasUnsafePlaceholderContext(step.commandTemplate) {
+            issues.append(issue(.unsafePlaceholderContext, .error,
+                "占位符须直接用作 Shell 参数，不能嵌入引号、命令替换、here-document 或被转义。", childID: step.id))
+        }
+
         switch step.kind {
         case .app:
             if step.appPath?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true {
@@ -236,7 +241,7 @@ enum CompositeMenuItemValidator: Sendable {
         executableStepIDs: Set<UUID>
     ) -> String {
         var fields: [String] = [
-            "composite-v3",
+            "composite-v4",
             composite.id.uuidString.lowercased(),
             composite.name,
             composite.iconName ?? "",

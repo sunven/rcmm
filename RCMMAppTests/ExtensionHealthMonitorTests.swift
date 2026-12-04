@@ -5,6 +5,39 @@ import Testing
 @Suite("ExtensionHealthMonitor", .serialized)
 @MainActor
 struct ExtensionHealthMonitorTests {
+    @Test("轮询获得新的异常状态时立即更新说明")
+    func refreshWithPolledReport() {
+        let monitor = ExtensionHealthMonitor(
+            healthReport: { healthReport(status: .otherBuildEnabled) },
+            detailMessage: { "detail:\($0.status.rawValue)" }
+        )
+        monitor.refresh()
+
+        monitor.refresh(report: healthReport(status: .disabled))
+
+        #expect(monitor.extensionStatus == .disabled)
+        #expect(monitor.extensionStatusDetail == "detail:disabled")
+    }
+
+    @Test("切换失败也刷新真实状态，清除过期的构建冲突提示")
+    func failedActivationRefreshesHealth() async {
+        var report = healthReport(status: .otherBuildEnabled)
+        let monitor = ExtensionHealthMonitor(
+            healthReport: { report },
+            detailMessage: { "detail:\($0.status.rawValue)" },
+            activateCurrent: { throw ActivationFailure.failed }
+        )
+        monitor.refresh()
+        report = healthReport(status: .disabled)
+
+        await #expect(throws: ActivationFailure.self) {
+            try await monitor.activateCurrentFinderExtension()
+        }
+
+        #expect(monitor.extensionStatus == .disabled)
+        #expect(monitor.extensionStatusDetail == "detail:disabled")
+    }
+
     @Test("刷新后按扩展状态切换 popover，并保留诊断详情")
     func refreshMapsHealthReportToPresentation() {
         var report = healthReport(status: .enabled)
@@ -67,4 +100,8 @@ struct ExtensionHealthMonitorTests {
             enabledExtensionPaths: []
         )
     }
+}
+
+private enum ActivationFailure: Error {
+    case failed
 }

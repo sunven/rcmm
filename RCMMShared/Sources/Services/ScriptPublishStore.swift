@@ -22,10 +22,20 @@ public final class ScriptPublishStore: @unchecked Sendable {
         loadAll()[entryID]
     }
 
+    public func upsertOrThrow(_ state: ScriptPublishState) throws {
+        try preferences.transaction { values in
+            var states: [String: ScriptPublishState] = [:]
+            if let data = values[SharedKeys.scriptPublishStates] as? Data {
+                states = try JSONDecoder().decode([String: ScriptPublishState].self, from: data)
+            }
+            states[state.entryID] = state
+            values[SharedKeys.scriptPublishStates] = try JSONEncoder().encode(states)
+        }
+    }
+
     public func upsert(_ state: ScriptPublishState) {
-        var states = loadAll()
-        states[state.entryID] = state
-        save(states)
+        do { try upsertOrThrow(state) }
+        catch { NSLog("Publish state save failed: %@", error.localizedDescription) }
     }
 
     public func remove(entryID: String) {

@@ -13,7 +13,7 @@ struct CommandTemplateProcessorTests {
             template: "{app} --directory {path}",
             appPath: "/Applications/kitty.app/Contents/MacOS/kitty"
         )
-        #expect(result == "do shell script \"/Applications/kitty.app/Contents/MacOS/kitty --directory \" & quoted form of thePath")
+        #expect(result == "do shell script quoted form of \"/Applications/kitty.app/Contents/MacOS/kitty\" & \" --directory \" & quoted form of thePath")
     }
 
     @Test("{app} 替换为包含空格的路径")
@@ -22,7 +22,7 @@ struct CommandTemplateProcessorTests {
             template: "{app} --working-directory {path}",
             appPath: "/Applications/My App.app/Contents/MacOS/myapp"
         )
-        #expect(result == "do shell script \"/Applications/My App.app/Contents/MacOS/myapp --working-directory \" & quoted form of thePath")
+        #expect(result == "do shell script quoted form of \"/Applications/My App.app/Contents/MacOS/myapp\" & \" --working-directory \" & quoted form of thePath")
     }
 
     @Test("{app} 替换为包含双引号和反斜杠的路径")
@@ -31,7 +31,7 @@ struct CommandTemplateProcessorTests {
             template: "{app} --open {path}",
             appPath: "/Applications/My \"App\".app/Contents/MacOS/test\\bin"
         )
-        #expect(result == "do shell script \"/Applications/My \\\"App\\\".app/Contents/MacOS/test\\\\bin --open \" & quoted form of thePath")
+        #expect(result == "do shell script quoted form of \"/Applications/My \\\"App\\\".app/Contents/MacOS/test\\\\bin\" & \" --open \" & quoted form of thePath")
     }
 
     // MARK: - Task 4.5: customCommand 仅包含 {path} 的占位符替换
@@ -85,8 +85,7 @@ struct CommandTemplateProcessorTests {
     func appPlaceholderCanBeShellQuoted() {
         let result = CommandTemplateProcessor.buildAppleScriptCommand(
             template: "open -a {app} {path}",
-            appPath: "/Applications/Visual Studio Code.app",
-            quoteAppPlaceholder: true
+            appPath: "/Applications/Visual Studio Code.app"
         )
         #expect(result == "do shell script \"open -a \" & quoted form of \"/Applications/Visual Studio Code.app\" & \" \" & quoted form of thePath")
     }
@@ -95,8 +94,7 @@ struct CommandTemplateProcessorTests {
     func appAndPathPlaceholdersCanRepeatWhenShellQuoted() {
         let result = CommandTemplateProcessor.buildAppleScriptCommand(
             template: "{app} --open {path} --reuse {app}",
-            appPath: "/Applications/My \"App\".app",
-            quoteAppPlaceholder: true
+            appPath: "/Applications/My \"App\".app"
         )
         #expect(result == "do shell script quoted form of \"/Applications/My \\\"App\\\".app\" & \" --open \" & quoted form of thePath & \" --reuse \" & quoted form of \"/Applications/My \\\"App\\\".app\"")
     }
@@ -105,8 +103,7 @@ struct CommandTemplateProcessorTests {
     func appPlaceholderCanBeQuotedBeforePathSuffix() {
         let result = CommandTemplateProcessor.buildAppleScriptCommand(
             template: "{app}/Contents/Resources/app/bin/code -n {path}",
-            appPath: "/Applications/Visual Studio Code.app",
-            quoteAppPlaceholder: true
+            appPath: "/Applications/Visual Studio Code.app"
         )
         #expect(result == "do shell script quoted form of \"/Applications/Visual Studio Code.app\" & \"/Contents/Resources/app/bin/code -n \" & quoted form of thePath")
     }
@@ -116,8 +113,7 @@ struct CommandTemplateProcessorTests {
         let result = CommandTemplateProcessor.buildAppleScriptCommand(
             template: "open -b {bundle} {path}",
             appPath: "/Applications/Visual Studio Code.app",
-            bundleId: "com.microsoft.VSCode",
-            quoteAppPlaceholder: true
+            bundleId: "com.microsoft.VSCode"
         )
         #expect(result == "do shell script \"open -b \" & quoted form of \"com.microsoft.VSCode\" & \" \" & quoted form of thePath")
     }

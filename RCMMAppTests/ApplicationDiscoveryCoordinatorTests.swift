@@ -76,7 +76,7 @@ struct ApplicationDiscoveryCoordinatorTests {
         #expect(id == addedComposite?.id)
         #expect(addedComposite?.steps.count == 3)
         #expect(addedComposite?.steps.last?.kind == .shell)
-        #expect(addedComposite?.steps.last?.commandTemplate == "echo \"当前目标：{path}\"")
+        #expect(addedComposite?.steps.last?.commandTemplate == "printf '当前目标：%s\\n' {path}")
     }
 
     @Test("应用 + Terminal 模板使用所选应用创建独立组合")

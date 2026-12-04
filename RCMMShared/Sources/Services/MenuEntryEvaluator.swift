@@ -198,7 +198,7 @@ public enum MenuEntryEvaluator: Sendable {
 
     static func fingerprint(for config: MenuItemConfig) -> String {
         ScriptFingerprint.make(fields: [
-            "custom-v2",
+            "custom-v3",
             config.id.uuidString.lowercased(),
             config.appName,
             config.bundleId ?? "",

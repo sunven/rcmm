@@ -2,6 +2,7 @@ import Darwin
 import Foundation
 
 public final class SharedPreferencesStore: @unchecked Sendable {
+    private static let defaultsLock = NSLock()
     private static let propertyListLockRegistryLock = NSLock()
     nonisolated(unsafe) private static var propertyListLocks: [String: NSLock] = [:]
 
@@ -104,124 +105,116 @@ public final class SharedPreferencesStore: @unchecked Sendable {
         }
     }
 
-    public func set(_ value: Any, forKey key: String) {
-        switch backend {
-        case .userDefaults(let defaults):
-            defaults.set(value, forKey: key)
-        case .propertyList:
-            updatePropertyList { values in
-                values[key] = value
-            }
+    /// Best-effort writes return failure instead of crashing. Critical callers use transaction.
+    @discardableResult
+    public func set(_ value: Any, forKey key: String) -> Bool {
+        do {
+            try transaction { $0[key] = value }
+            return true
+        } catch {
+            NSLog("Shared preferences write failed: %@", error.localizedDescription)
+            return false
         }
     }
 
-    public func removeObject(forKey key: String) {
+    @discardableResult
+    public func removeObject(forKey key: String) -> Bool {
+        do {
+            try transaction { $0.removeValue(forKey: key) }
+            return true
+        } catch {
+            NSLog("Shared preferences removal failed: %@", error.localizedDescription)
+            return false
+        }
+    }
+
+    /// A read failure is distinct from an absent file. Never overwrite an unreadable plist.
+    public func snapshot() throws -> [String: Any] {
         switch backend {
         case .userDefaults(let defaults):
-            defaults.removeObject(forKey: key)
+            Self.defaultsLock.lock()
+            defer { Self.defaultsLock.unlock() }
+            return defaults.dictionaryRepresentation()
         case .propertyList:
-            updatePropertyList { values in
-                values.removeValue(forKey: key)
+            return try withLockedPropertyList(exclusive: false) { try loadPropertyListUnlocked() }
+        }
+    }
+
+    /// Serializes the complete read/modify/write across store instances. The plist
+    /// backend also locks across processes; injected UserDefaults are for isolated tests.
+    /// The closure must only use its values argument, not reenter this store.
+    @discardableResult
+    public func transaction<T>(_ mutate: (inout [String: Any]) throws -> T) throws -> T {
+        switch backend {
+        case .userDefaults(let defaults):
+            Self.defaultsLock.lock()
+            defer { Self.defaultsLock.unlock() }
+            let original = defaults.dictionaryRepresentation()
+            var values = original
+            let result = try mutate(&values)
+            for key in original.keys where values[key] == nil { defaults.removeObject(forKey: key) }
+            for (key, value) in values {
+                let previous = original[key].map { [key: $0] } ?? [:]
+                if !NSDictionary(dictionary: [key: value]).isEqual(to: previous) {
+                    defaults.set(value, forKey: key)
+                }
+            }
+            return result
+        case .propertyList:
+            return try withLockedPropertyList(exclusive: true) {
+                var values = try loadPropertyListUnlocked()
+                let original = values
+                let result = try mutate(&values)
+                if !NSDictionary(dictionary: original).isEqual(to: values) {
+                    try savePropertyListUnlocked(values)
+                }
+                return result
             }
         }
     }
 
     private func value(forKey key: String) -> Any? {
-        switch backend {
-        case .userDefaults(let defaults):
-            return defaults.object(forKey: key)
-        case .propertyList:
-            return loadPropertyList()[key]
+        do { return try snapshot()[key] }
+        catch {
+            NSLog("Shared preferences read failed: %@", error.localizedDescription)
+            return nil
         }
     }
 
-    private func updatePropertyList(_ mutate: (inout [String: Any]) -> Void) {
-        withLockedPropertyList(exclusive: true) {
-            var values = loadPropertyListUnlocked()
-            mutate(&values)
-            savePropertyListUnlocked(values)
-        }
-    }
-
-    private func loadPropertyList() -> [String: Any] {
-        withLockedPropertyList(exclusive: false) {
-            loadPropertyListUnlocked()
-        }
-    }
-
-    private func loadPropertyListUnlocked() -> [String: Any] {
-        guard case .propertyList(let url) = backend,
-              let data = try? Data(contentsOf: url),
-              let plist = try? PropertyListSerialization.propertyList(
-                from: data,
-                options: [],
-                format: nil
-              ),
-              let values = plist as? [String: Any] else {
+    private func loadPropertyListUnlocked() throws -> [String: Any] {
+        guard case .propertyList(let url) = backend else { return [:] }
+        let data: Data
+        do { data = try Data(contentsOf: url) }
+        catch let error as NSError where error.domain == NSCocoaErrorDomain && error.code == NSFileReadNoSuchFileError {
             return [:]
+        }
+        guard let values = try PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any] else {
+            throw CocoaError(.propertyListReadCorrupt)
         }
         return values
     }
 
-    private func savePropertyListUnlocked(_ values: [String: Any]) {
+    private func savePropertyListUnlocked(_ values: [String: Any]) throws {
         guard case .propertyList(let url) = backend else { return }
-
-        let directory = url.deletingLastPathComponent()
-
-        do {
-            switch directoryPolicy {
-            case .create:
-                try fileManager.createDirectory(
-                    at: directory,
-                    withIntermediateDirectories: true
-                )
-            case .requireExisting:
-                var isDirectory = ObjCBool(false)
-                let exists = fileManager.fileExists(
-                    atPath: directory.path,
-                    isDirectory: &isDirectory
-                )
-                guard exists, isDirectory.boolValue else { return }
-            }
-
-            let data = try PropertyListSerialization.data(
-                fromPropertyList: values,
-                format: .binary,
-                options: 0
-            )
-            try data.write(to: url, options: .atomic)
-        } catch {
-            assertionFailure("Failed to write shared preferences: \(error)")
-        }
+        let data = try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)
+        try data.write(to: url, options: .atomic)
     }
 
-    private func withLockedPropertyList<T>(exclusive: Bool, _ body: () -> T) -> T {
-        guard case .propertyList(let url) = backend else {
-            return body()
-        }
-
+    private func withLockedPropertyList<T>(exclusive: Bool, _ body: () throws -> T) throws -> T {
+        guard case .propertyList(let url) = backend else { return try body() }
         let inProcessLock = Self.propertyListLock(for: url)
         inProcessLock.lock()
         defer { inProcessLock.unlock() }
-
-        // 扩展对 Application Scripts 只有读权限，不能建锁文件
-        // 写路径（exclusive=true）才尝试 flock
-        guard exclusive else {
-            return body()
+        // The extension cannot create lock files in Application Scripts. Atomic writes
+        // provide a complete snapshot for read-only callers.
+        guard exclusive else { return try body() }
+        let descriptor = try openLockFile(for: url)
+        defer { close(descriptor) }
+        while flock(descriptor, LOCK_EX) != 0 {
+            if errno != EINTR { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         }
-
-        let descriptor = openLockFile(for: url)
-        if descriptor >= 0 {
-            flock(descriptor, LOCK_EX)
-        }
-        defer {
-            if descriptor >= 0 {
-                flock(descriptor, LOCK_UN)
-                close(descriptor)
-            }
-        }
-
-        return body()
+        defer { flock(descriptor, LOCK_UN) }
+        return try body()
     }
 
     private static func propertyListLock(for url: URL) -> NSLock {
@@ -239,31 +232,20 @@ public final class SharedPreferencesStore: @unchecked Sendable {
         return lock
     }
 
-    private func openLockFile(for url: URL) -> Int32 {
+    private func openLockFile(for url: URL) throws -> Int32 {
         let lockURL = url.appendingPathExtension("lock")
         let directory = lockURL.deletingLastPathComponent()
-
-        // requireExisting 下不得建目录：扩展沙盒容器只能由 containermanagerd 创建，
-        // 这里抢先 mkdir 会留下缺元数据的残缺容器。
         switch directoryPolicy {
         case .create:
-            try? fileManager.createDirectory(
-                at: directory,
-                withIntermediateDirectories: true
-            )
+            try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
         case .requireExisting:
             var isDirectory = ObjCBool(false)
-            let exists = fileManager.fileExists(
-                atPath: directory.path,
-                isDirectory: &isDirectory
-            )
-            guard exists, isDirectory.boolValue else { return -1 }
+            guard fileManager.fileExists(atPath: directory.path, isDirectory: &isDirectory), isDirectory.boolValue else {
+                throw CocoaError(.fileNoSuchFile)
+            }
         }
-
-        return open(lockURL.path, O_CREAT | O_RDWR, S_IRUSR | S_IWUSR)
-    }
-
-    private static func realHomeDirectory() -> URL {
-        SharedPaths.realHomeDirectory()
+        let descriptor = open(lockURL.path, O_CREAT | O_RDWR, S_IRUSR | S_IWUSR)
+        guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        return descriptor
     }
 }

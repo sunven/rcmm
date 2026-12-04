@@ -96,7 +96,7 @@ enum NewFileMenuValidator: Sendable {
         template: NewFileTemplateConfig
     ) -> String {
         ScriptFingerprint.make(fields: [
-            "new-file-v1",
+            "new-file-v2",
             menu.id.uuidString.lowercased(),
             menu.name,
             menu.iconName ?? "",

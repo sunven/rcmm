@@ -121,7 +121,7 @@ final class ApplicationDiscoveryCoordinator {
                 CompositeCommandStep(
                     kind: .shell,
                     name: "Shell",
-                    commandTemplate: "echo \"当前目标：{path}\""
+                    commandTemplate: "printf '当前目标：%s\\n' {path}"
                 )
             ] : [])
         )

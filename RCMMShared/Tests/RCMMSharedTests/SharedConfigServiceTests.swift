@@ -306,3 +306,84 @@ struct SharedConfigServiceTests {
         cleanup()
     }
 }
+
+@Suite("配置故障保护")
+struct ConfigurationFailureRegressionTests {
+    @Test("未知内置类型导致解码失败时禁止覆盖原始配置")
+    func malformedEntryCannotBeOverwritten() {
+        let suite = "corrupt.config.\(UUID())"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let original = Data(#"[{"type":"builtIn","payload":{"type":"futureBuiltin","isEnabled":true}}]"#.utf8)
+        defaults.set(original, forKey: SharedKeys.menuEntries)
+        let service = SharedConfigService(defaults: defaults)
+        service.saveEntries([.builtIn(BuiltInMenuItem(type: .copyPath, isEnabled: true))])
+        #expect(defaults.data(forKey: SharedKeys.menuEntries) == original)
+    }
+}
+
+@Suite("模板元数据事务回归", .serialized)
+struct MetadataTransactionRegressionTests {
+    @Test("元数据读取被暂停时，并发用户保存仍能保留全部编辑")
+    func concurrentEditSurvivesMetadataMerge() throws {
+        let suite = "metadata.transaction.\(UUID())"
+        let defaults = PausingDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let service = SharedConfigService(defaults: defaults)
+        var template = NewFileTemplateConfig(displayName: "txt", fileExtension: "txt", creationMode: .copyTemplate, templatePath: "/tmp/source.txt")
+        let menu = NewFileMenuConfig(templates: [template])
+        service.saveEntries([.newFile(menu)])
+        template.templateFingerprint = NewFileTemplateFingerprint(path: "/tmp/source.txt", fileSize: 4, modificationTime: 1)
+        var refreshed = menu
+        refreshed.templates = [template]
+        let refreshedEntries: [MenuEntry] = [.newFile(refreshed)]
+        let savedEntries: [MenuEntry] = [.newFile(menu), .custom(MenuItemConfig(appName: "用户新增", appPath: "/new"))]
+        defaults.pauseNextRead()
+        let group = DispatchGroup()
+        group.enter()
+        DispatchQueue.global().async {
+            service.mergeNewFileTemplateFingerprints(from: refreshedEntries)
+            group.leave()
+        }
+        let began = defaults.readStarted.wait(timeout: .now() + 3)
+        #expect(began == .success)
+        let writeFinished = DispatchSemaphore(value: 0)
+        group.enter()
+        DispatchQueue.global().async {
+            service.saveEntries(savedEntries)
+            writeFinished.signal()
+            group.leave()
+        }
+        // On the old implementation the user save completes while the stale read is held.
+        // With a transaction it waits until the metadata merge releases the lock.
+        _ = writeFinished.wait(timeout: .now() + 0.1)
+        defaults.resumeRead.signal()
+        group.wait()
+        #expect(service.loadEntries().map(\.displayName) == savedEntries.map(\.displayName))
+    }
+}
+
+private final class PausingDefaults: UserDefaults, @unchecked Sendable {
+    let readStarted = DispatchSemaphore(value: 0)
+    let resumeRead = DispatchSemaphore(value: 0)
+    private let stateLock = NSLock()
+    private var shouldPause = false
+    func pauseNextRead() { stateLock.lock(); shouldPause = true; stateLock.unlock() }
+    private func pauseIfNeeded() {
+        stateLock.lock()
+        let pause = shouldPause
+        shouldPause = false
+        stateLock.unlock()
+        if pause { readStarted.signal(); _ = resumeRead.wait(timeout: .now() + 5) }
+    }
+    override func dictionaryRepresentation() -> [String: Any] {
+        let snapshot = super.dictionaryRepresentation()
+        pauseIfNeeded()
+        return snapshot
+    }
+    override func object(forKey key: String) -> Any? {
+        let value = super.object(forKey: key)
+        if key == SharedKeys.menuEntries { pauseIfNeeded() }
+        return value
+    }
+}

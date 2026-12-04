@@ -45,7 +45,10 @@ final class ExtensionHealthMonitor {
 
     /// 刷新状态，仅在状态或详情变化时通知观察者。
     func refresh() {
-        let report = healthReport()
+        refresh(report: healthReport())
+    }
+
+    func refresh(report: ExtensionInstallHealth) {
         let newStatus = report.status
         let newDetail = detailMessage(report)
         let oldStatus = extensionStatus
@@ -59,12 +62,12 @@ final class ExtensionHealthMonitor {
     }
 
     func activateCurrentFinderExtension() async throws {
+        defer { refresh() }
         let activateCurrent = self.activateCurrent
         try await Task.detached(priority: .userInitiated) {
             try activateCurrent()
         }.value
         try? await Task.sleep(for: .milliseconds(300))
-        refresh()
     }
 
     func startHealthMonitoring() {

@@ -20,6 +20,7 @@ public enum MenuEntryIssueCode: String, Hashable, Sendable {
     case blankAppPath
     case blankCommand
     case commandTooLong
+    case unsafePlaceholderContext
     case unsupportedPlaceholder
     /// 配置指向的应用不在了。只在 `.filesystemAware` 下产生。
     case applicationMissing

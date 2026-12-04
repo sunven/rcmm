@@ -12,43 +12,55 @@ public enum CommandTemplateProcessor: Sendable {
     public static func buildAppleScriptCommand(
         template: String,
         appPath: String,
-        bundleId: String? = nil,
-        quoteAppPlaceholder: Bool = false
+        bundleId: String? = nil
     ) -> String {
-        if quoteAppPlaceholder {
-            return buildAppleScriptCommandWithQuotedPlaceholders(
-                template: template,
-                appPath: appPath,
-                bundleId: bundleId
-            )
+        guard !hasUnsafePlaceholderContext(template) else {
+            return "error \"占位符须直接用作 Shell 参数，不能嵌入引号、命令替换、here-document 或被转义。\""
         }
+        return buildAppleScriptCommandWithQuotedPlaceholders(template: template, appPath: appPath, bundleId: bundleId)
+    }
 
-        // Step 1: 替换静态占位符
-        let processedCommand = template
-            .replacingOccurrences(of: "{app}", with: appPath)
-            .replacingOccurrences(of: "{bundle}", with: bundleId ?? "")
-
-        // Step 2: 处理 {path} 占位符
-        if processedCommand.contains("{path}") {
-            let parts = processedCommand.components(separatedBy: "{path}")
-            var expressionParts: [String] = []
-
-            for index in parts.indices {
-                if !parts[index].isEmpty {
-                    expressionParts.append("\"\(escapeForAppleScript(parts[index]))\"")
-                }
-
-                if index < parts.count - 1 {
-                    expressionParts.append("quoted form of thePath")
-                }
+    /// Placeholder values are already shell quoted. Nesting them inside shell quotes
+    /// can turn filenames into executable substitutions or split arguments.
+    public static func hasUnsafePlaceholderContext(_ template: String) -> Bool {
+        let hasPlaceholder = CommandPlaceholder.allCases.contains { template.contains($0.rawValue) }
+        guard hasPlaceholder else { return false }
+        // Shell quoting is not honored inside heredoc bodies. Do not interpolate there.
+        if template.contains("<<") { return true }
+        var quote: Character?
+        var escaped = false
+        var cursor = template.startIndex
+        var substitutionDepth = 0
+        var outerQuotes: [Character?] = []
+        while cursor < template.endIndex {
+            let remaining = template[cursor...]
+            let character = template[cursor]
+            if CommandPlaceholder.allCases.contains(where: { remaining.hasPrefix($0.rawValue) }),
+               quote != nil || escaped || substitutionDepth > 0 { return true }
+            if escaped {
+                escaped = false
+            } else if character == "\\" && quote != "'" {
+                escaped = true
+            } else if quote != "'" && quote != "`" && remaining.hasPrefix("$(") {
+                // Each command substitution has its own quote context.
+                outerQuotes.append(quote)
+                quote = nil
+                substitutionDepth += 1
+                cursor = template.index(after: cursor)
+            } else if let current = quote {
+                if character == current { quote = nil }
+            } else if character == "'" || character == "\"" || character == "`" {
+                quote = character
+            } else if substitutionDepth > 0 && character == "(" {
+                outerQuotes.append(nil)
+                substitutionDepth += 1
+            } else if substitutionDepth > 0 && character == ")" {
+                quote = outerQuotes.removeLast()
+                substitutionDepth -= 1
             }
-
-            return "do shell script \(expressionParts.joined(separator: " & "))"
-        } else {
-            // 无 {path} — 静态命令
-            let escapedCommand = escapeForAppleScript(processedCommand)
-            return "do shell script \"\(escapedCommand)\""
+            cursor = template.index(after: cursor)
         }
+        return false
     }
 
     public static func buildCurrentDirectoryAppleScriptCommand(

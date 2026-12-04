@@ -79,7 +79,8 @@ struct RecoveryGuidePanel: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .frame(maxHeight: 240)
+            // MenuBarExtra needs an explicit scroll height to avoid collapsing its content.
+            .frame(height: 280)
 
             RCMMDivider()
                 .padding(.vertical, 8)
@@ -188,14 +189,16 @@ struct RecoveryGuidePanel: View {
         stopPolling()
         pollTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in
             Task { @MainActor in
-                let status = PluginKitService.checkHealth()
-                if status == .enabled {
+                let report = PluginKitService.healthReport()
+                if report.status == .enabled {
                     stopPolling()
                     withAnimation { isRecovered = true }
                     transitionTask = Task {
                         try? await Task.sleep(for: .seconds(5))
                         healthMonitor.refresh()
                     }
+                } else {
+                    healthMonitor.refresh(report: report)
                 }
             }
         }

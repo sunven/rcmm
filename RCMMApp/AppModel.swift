@@ -12,16 +12,22 @@ final class AppModel {
     let appFlowCoordinator: AppFlowCoordinator
     let systemServicesCoordinator: SystemServicesCoordinator
 
-    init(forPreview: Bool = false) {
+    nonisolated static var isRunningTests: Bool {
+        ProcessInfo.processInfo.environment["RCMM_TESTING"] == "1"
+            || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            || NSClassFromString("XCTestCase") != nil
+    }
+
+    init(forPreview: Bool = AppModel.isRunningTests) {
         self.systemServicesCoordinator = SystemServicesCoordinator(
             service: SystemServicesService(),
             restartFinder: { try PluginKitService.restartFinder() }
         )
-        if !forPreview {
-            ConfigurationMigrationService().migrateIfNeeded()
-        }
-
-        let appCoordinator = AppCoordinator(forPreview: forPreview)
+        let migrationSucceeded = forPreview || ConfigurationMigrationService().migrateIfNeeded()
+        let appCoordinator = AppCoordinator(
+            forPreview: forPreview,
+            configurationLoadError: migrationSucceeded ? nil : "配置迁移失败，原文件已保留。请检查原配置及目录权限后重新启动。"
+        )
         self.appCoordinator = appCoordinator
         self.settingsDraftStore = SettingsDraftStore(coordinator: appCoordinator)
         let applicationDiscoveryCoordinator = ApplicationDiscoveryCoordinator(
@@ -71,7 +77,7 @@ final class AppModel {
         }
         self.appFlowCoordinator = appFlowCoordinator
 
-        if !forPreview {
+        if !forPreview && migrationSucceeded {
             appFlowCoordinator.start()
         }
     }

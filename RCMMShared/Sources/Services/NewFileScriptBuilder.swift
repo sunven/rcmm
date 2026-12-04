@@ -50,12 +50,12 @@ public enum NewFileScriptBuilder: Sendable {
         switch template.creationMode {
         case .emptyFile:
             creationCommand = """
-            do shell script "/usr/bin/touch " & quoted form of finalPath
+            do shell script "/usr/bin/touch " & quoted form of stagingPath
             """
         case .textContent:
             let content = Data((template.initialContent ?? "").utf8).base64EncodedString()
             creationCommand = """
-            do shell script "/usr/bin/printf %s " & quoted form of "\(content)" & " | /usr/bin/base64 -D > " & quoted form of finalPath
+            do shell script "/usr/bin/printf %s " & quoted form of "\(content)" & " | /usr/bin/base64 -D > " & quoted form of stagingPath
             """
         case .copyTemplate:
             let resourceName = escapeForAppleScript(
@@ -63,15 +63,26 @@ public enum NewFileScriptBuilder: Sendable {
             )
             creationCommand = """
             set templatePath to applicationScriptsPath() & "\(resourceName)"
-            do shell script "/bin/cp -p " & quoted form of templatePath & " " & quoted form of finalPath
+            do shell script "/bin/cp -p " & quoted form of templatePath & " " & quoted form of stagingPath
             """
         }
 
         return """
+        use framework "Foundation"
+        use scripting additions
+
         on openApp(thePath)
         set destinationDirectory to normalizeDirectory(thePath)
-        set finalPath to uniqueFilePath(destinationDirectory, "\(baseName)", "\(fileExtension)")
+        set stagingDirectory to do shell script "/usr/bin/mktemp -d " & quoted form of (destinationDirectory & "/.rcmm-new.XXXXXXXX")
+        set stagingPath to stagingDirectory & "/content"
+        try
         \(creationCommand)
+        set finalPath to publishUniqueFile(stagingPath, destinationDirectory, "\(baseName)", "\(fileExtension)")
+        on error errorMessage number errorNumber
+        do shell script "/bin/rm -rf " & quoted form of stagingDirectory
+        error errorMessage number errorNumber
+        end try
+        do shell script "/bin/rm -rf " & quoted form of stagingDirectory
         do shell script "/usr/bin/open -R " & quoted form of finalPath
         end openApp
 
@@ -83,27 +94,39 @@ public enum NewFileScriptBuilder: Sendable {
         return do shell script "/usr/bin/dirname " & quoted form of thePath
         end normalizeDirectory
 
-        on uniqueFilePath(destinationDirectory, baseName, fileExtension)
-        if destinationDirectory ends with "/" then
-        set directoryPrefix to destinationDirectory
-        else
+        on publishUniqueFile(stagingPath, destinationDirectory, baseName, fileExtension)
+        set fileManager to current application's NSFileManager's defaultManager()
         set directoryPrefix to destinationDirectory & "/"
-        end if
-
+        if fileExtension is "" then
+        set suffix to ""
+        else
         set suffix to "." & fileExtension
+        end if
+        set indexNumber to 1
+        set stagedData to missing value
+        repeat
+        if indexNumber is 1 then
         set candidate to directoryPrefix & baseName & suffix
-        set indexNumber to 2
-        repeat while pathExists(candidate)
+        else
         set candidate to directoryPrefix & baseName & " " & indexNumber & suffix
+        end if
+        -- link(2) creates exactly this path atomically, never replacing or following it.
+        set {didLink, linkError} to fileManager's linkItemAtPath:stagingPath toPath:candidate |error|:(reference)
+        if didLink then return candidate
+        if (linkError's code() as integer) is not 516 then -- NSFileWriteFileExistsError
+        -- Volumes such as exFAT cannot hard-link. Exclusive creation still prevents
+        -- collisions and symlink traversal; map the staged content where possible.
+        if stagedData is missing value then
+        set {stagedData, readError} to current application's NSData's dataWithContentsOfFile:stagingPath options:(current application's NSDataReadingMappedIfSafe) |error|:(reference)
+        if stagedData is missing value then error (readError's localizedDescription() as text)
+        end if
+        set {didWrite, writeError} to stagedData's writeToFile:candidate options:(current application's NSDataWritingWithoutOverwriting) |error|:(reference)
+        if didWrite then return candidate
+        if (writeError's code() as integer) is not 516 then error (writeError's localizedDescription() as text)
+        end if
         set indexNumber to indexNumber + 1
         end repeat
-        return candidate
-        end uniqueFilePath
-
-        on pathExists(candidatePath)
-        set resultText to do shell script "/bin/test -e " & quoted form of candidatePath & " && /bin/echo yes || /bin/echo no"
-        return resultText is "yes"
-        end pathExists
+        end publishUniqueFile
 
         on applicationScriptsPath()
         set scriptPath to POSIX path of (path to me)

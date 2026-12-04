@@ -11,69 +11,45 @@ import RCMMShared
 ///
 /// 新版改为双通道：配置下行走 Application Scripts（扩展只读、App 读写、无 TCC），
 /// 错误上行走扩展沙盒容器（两者都可写、无 TCC）。
+/// 配置和迁移完成标志在同一事务中写入，失败时保留源文件并允许重试。
 final class ConfigurationMigrationService {
     private let logger = Logger(subsystem: "com.sunven.rcmm", category: "migration")
-    private let fileManager: FileManager
+    private let destination: SharedPreferencesStore
+    private let legacyURL: () -> URL?
 
-    init(fileManager: FileManager = .default) {
-        self.fileManager = fileManager
-    }
-
-    /// 执行一次性迁移：App Group → Application Scripts。
-    ///
-    /// 迁移完成后会在新位置标记 `rcmm.migration.completed`，避免重复执行。
-    func migrateIfNeeded() {
-        let newStore = SharedPreferencesStore()
-        guard !newStore.bool(forKey: "rcmm.migration.completed") else {
-            logger.info("配置迁移已完成，跳过")
-            return
-        }
-
-        guard let legacyURL = SharedPreferencesStore.legacyAppGroupPreferencesURL(
-            fileManager: fileManager
-        ) else {
-            logger.info("旧 App Group 容器不存在，无需迁移")
-            markMigrationCompleted(in: newStore)
-            return
-        }
-
-        guard fileManager.fileExists(atPath: legacyURL.path) else {
-            logger.info("旧配置文件不存在: \(legacyURL.path, privacy: .public)")
-            markMigrationCompleted(in: newStore)
-            return
-        }
-
-        logger.info("开始迁移配置: \(legacyURL.path, privacy: .public)")
-
-        let legacyStore = SharedPreferencesStore(
-            propertyListURL: legacyURL,
-            fileManager: fileManager
-        )
-
-        migrateKey(SharedKeys.menuEntries, from: legacyStore, to: newStore)
-        migrateKey(SharedKeys.applicationIcons, from: legacyStore, to: newStore)
-        migrateKey(SharedKeys.menuPresentationMode, from: legacyStore, to: newStore)
-        migrateKey(SharedKeys.scriptPublishStates, from: legacyStore, to: newStore)
-        migrateKey(SharedKeys.onboardingCompleted, from: legacyStore, to: newStore)
-        migrateKey(SharedKeys.legacyCopyPathEnabled, from: legacyStore, to: newStore)
-
-        markMigrationCompleted(in: newStore)
-        logger.info("配置迁移完成")
-    }
-
-    private func migrateKey(
-        _ key: String,
-        from source: SharedPreferencesStore,
-        to destination: SharedPreferencesStore
+    init(
+        fileManager: FileManager = .default,
+        destination: SharedPreferencesStore = SharedPreferencesStore(),
+        legacyURL: (() -> URL?)? = nil
     ) {
-        guard let value = source.object(forKey: key) else {
-            return
+        self.destination = destination
+        self.legacyURL = legacyURL ?? {
+            SharedPreferencesStore.legacyAppGroupPreferencesURL(fileManager: fileManager)
         }
-        destination.set(value, forKey: key)
-        logger.debug("已迁移 key: \(key, privacy: .public)")
     }
 
-    private func markMigrationCompleted(in store: SharedPreferencesStore) {
-        store.set(true, forKey: "rcmm.migration.completed")
+    @discardableResult
+    func migrateIfNeeded() -> Bool {
+        do {
+            guard try destination.snapshot()["rcmm.migration.completed"] as? Bool != true else { return true }
+            let source = try legacyURL().map { try SharedPreferencesStore(propertyListURL: $0).snapshot() } ?? [:]
+            try destination.transaction { values in
+                guard values["rcmm.migration.completed"] as? Bool != true else { return }
+                let hasCurrentMenu = values[SharedKeys.menuEntries] != nil
+                for key in [SharedKeys.menuEntries, SharedKeys.legacyMenuItems,
+                            SharedKeys.legacyCopyPathEnabled, SharedKeys.applicationIcons,
+                            SharedKeys.menuPresentationMode, SharedKeys.scriptPublishStates,
+                            SharedKeys.onboardingCompleted] where values[key] == nil {
+                    // Never resurrect an older menu alongside a configuration already saved here.
+                    if hasCurrentMenu && [SharedKeys.legacyMenuItems, SharedKeys.legacyCopyPathEnabled].contains(key) { continue }
+                    values[key] = source[key]
+                }
+                values["rcmm.migration.completed"] = true
+            }
+            return true
+        } catch {
+            logger.error("配置迁移失败，保留原文件并在下次启动重试: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
     }
 }

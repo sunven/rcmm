@@ -69,8 +69,7 @@ struct ScriptSourceGenerator {
         } else {
             command = CommandTemplateProcessor.buildAppleScriptCommand(
                 template: CompositeCommandTemplates.legacyOpenApp,
-                appPath: item.appPath,
-                quoteAppPlaceholder: true
+                appPath: item.appPath
             )
         }
 
@@ -142,8 +141,7 @@ struct ScriptSourceGenerator {
                 command = CommandTemplateProcessor.buildAppleScriptCommand(
                     template: effectiveCommandTemplate(for: step),
                     appPath: appPath,
-                    bundleId: step.bundleId,
-                    quoteAppPlaceholder: true
+                    bundleId: step.bundleId
                 )
                 if step.bundleId == "com.microsoft.VSCode" {
                     postSuccessCommands.append(
@@ -230,8 +228,7 @@ struct ScriptSourceGenerator {
     private func vsCodeActivationCommand(appPath: String) -> String {
         CommandTemplateProcessor.buildAppleScriptCommand(
             template: CompositeCommandTemplates.openApp,
-            appPath: appPath,
-            quoteAppPlaceholder: true
+            appPath: appPath
         )
     }
 }
@@ -254,18 +251,6 @@ enum CompositeCommandTemplates {
             return template
         }
         return vsCodeCLI
-    }
-
-    static func vsCodeCLIPath(appPath: String) -> String {
-        (appPath as NSString)
-            .appendingPathComponent("Contents/Resources/app/bin/code")
-    }
-
-    static func isLegacyOpenAppTemplate(_ template: String) -> Bool {
-        template
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-            == legacyOpenApp
     }
 
     static func shouldMigrateVSCodeTemplate(_ template: String) -> Bool {

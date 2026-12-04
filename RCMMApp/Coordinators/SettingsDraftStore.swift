@@ -110,7 +110,15 @@ final class SettingsDraftStore {
             entry = .composite(config)
         case .newFile(var config):
             config.isEnabled = true
-            config.templates[0].isEnabled = true
+            if case .template(let menuID, let templateID) = key,
+               let parent = coordinator.configStore.menuEntries.first(where: { $0.id == menuID.uuidString }),
+               case .newFile(var fullMenu) = parent,
+               let index = fullMenu.templates.firstIndex(where: { $0.id == templateID }) {
+                fullMenu.isEnabled = true
+                fullMenu.templates[index] = config.templates[0]
+                fullMenu.templates[index].isEnabled = true
+                config = fullMenu
+            }
             entry = .newFile(config)
         case .builtIn:
             break
@@ -158,6 +166,7 @@ final class SettingsDraftStore {
                 break
             }
         }
+        guard coordinator.configStore.configurationError == nil else { return false }
         // Subsequent reads use the normalized, committed fields, not the old draft.
         discard(key)
         return true
@@ -229,7 +238,7 @@ final class SettingsDraftStore {
         case .newFile(var menu):
             var draft = template(for: menu.templates[0], menuID: menu.id)
             draft.templatePath = draft.creationMode == .copyTemplate ? draft.templatePath?.nilIfBlank : nil
-            draft.initialContent = draft.creationMode == .textContent ? draft.initialContent?.nilIfBlank : nil
+            draft.initialContent = draft.creationMode == .textContent ? draft.initialContent : nil
             menu.templates = [draft]
             return .newFile(menu)
         case .builtIn: return nil

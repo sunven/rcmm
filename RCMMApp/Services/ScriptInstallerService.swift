@@ -17,6 +17,7 @@ struct ScriptSyncResult: Hashable, Sendable {
 }
 
 final class ScriptInstallerService {
+    private(set) var configurationError: String?
     private let logger = Logger(
         subsystem: "com.sunven.rcmm",
         category: "script"
@@ -64,18 +65,30 @@ final class ScriptInstallerService {
     /// 同步脚本文件：删除多余脚本，编译当前脚本，并写入 Finder 可读的发布状态。
     @discardableResult
     func syncScripts(with entries: [MenuEntry]) -> [ScriptSyncResult] {
+        configurationError = nil
         let hadSavedEntriesData = configService.hasSavedEntriesData
-        let entriesToSync = hadSavedEntriesData
-            ? configService.loadEntries()
-            : entries
+        let savedEntries: [MenuEntry]
+        do { savedEntries = try configService.loadEntriesOrThrow() }
+        catch {
+            configurationError = "读取配置失败，保留已发布资源：\(error.localizedDescription)"
+            logger.error("\(self.configurationError ?? "")")
+            return []
+        }
+        let entriesToSync = hadSavedEntriesData ? savedEntries : entries
         let refreshedEntries = NewFileTemplateMetadataPolicy.refreshingTemplateFingerprints(
             in: entriesToSync
         )
         if refreshedEntries != entriesToSync {
-            persistRefreshedNewFileTemplateFingerprints(
-                refreshedEntries,
-                hadSavedEntriesData: hadSavedEntriesData
-            )
+            do {
+                try persistRefreshedNewFileTemplateFingerprints(
+                    refreshedEntries,
+                    hadSavedEntriesData: hadSavedEntriesData
+                )
+            } catch {
+                configurationError = "保存模板信息失败，已停止发布：\(error.localizedDescription)"
+                logger.error("\(self.configurationError ?? "")")
+                return []
+            }
         }
         let scriptBackedEntries = refreshedEntries.flatMap { entry -> [(MenuEntry, ScriptBackedMenuEntry)] in
             MenuEntryEvaluator.evaluate(entry).scriptBacked.map { scriptBackedEntry in
@@ -107,11 +120,13 @@ final class ScriptInstallerService {
         removeObsoleteScripts(expectedIDs: expectedIDs)
         publishStore.removeAll(except: expectedIDs)
 
+        let loadFailures = Set(errorQueue.loadAll().filter { $0.kind == .scriptLoad }.compactMap(\.runtimeScriptID))
         return scriptBackedEntries.map { entry, scriptBackedEntry in
             syncScript(
                 for: entry,
                 scriptBackedEntry: scriptBackedEntry,
-                currencyValidator: currencyValidator
+                currencyValidator: currencyValidator,
+                forceRebuild: loadFailures.contains(scriptBackedEntry.id)
             )
         }
     }
@@ -119,7 +134,8 @@ final class ScriptInstallerService {
     private func syncScript(
         for entry: MenuEntry,
         scriptBackedEntry: ScriptBackedMenuEntry,
-        currencyValidator: ScriptCurrencyValidator
+        currencyValidator: ScriptCurrencyValidator,
+        forceRebuild: Bool
     ) -> ScriptSyncResult {
         guard currencyValidator.isStillCurrent(scriptBackedEntry) else {
             logger.debug("跳过过期脚本同步结果: \(scriptBackedEntry.id, privacy: .public)")
@@ -127,6 +143,14 @@ final class ScriptInstallerService {
         }
 
         let finalURL = scriptURL(for: scriptBackedEntry.id)
+        if !forceRebuild, let state = publishStore.state(for: scriptBackedEntry.id),
+           state.status == .current, state.fingerprint == scriptBackedEntry.fingerprint,
+           artifactsExist(for: entry, script: scriptBackedEntry),
+           currencyValidator.isStillCurrent(scriptBackedEntry) {
+            removePublishErrors(for: scriptBackedEntry.id)
+            return ScriptSyncResult(entryID: scriptBackedEntry.id, displayName: scriptBackedEntry.displayName,
+                                    fingerprint: scriptBackedEntry.fingerprint, status: .current, errorSummary: nil)
+        }
         let tempURL = scriptsDirectory
             .appendingPathComponent(".\(scriptBackedEntry.id).\(UUID().uuidString)")
             .appendingPathExtension("scpt")
@@ -175,7 +199,7 @@ final class ScriptInstallerService {
                 tempScriptURL: tempURL,
                 finalScriptURL: finalURL
             )
-            publishStore.upsert(
+            try publishStore.upsertOrThrow(
                 ScriptPublishState(
                     entryID: scriptBackedEntry.id,
                     status: .current,
@@ -203,6 +227,21 @@ final class ScriptInstallerService {
                 currencyValidator: currencyValidator
             )
         }
+    }
+
+    private func artifactsExist(for entry: MenuEntry, script: ScriptBackedMenuEntry) -> Bool {
+        func isRegularFile(_ url: URL) -> Bool {
+            (try? fileManager.attributesOfItem(atPath: url.path)[.type] as? FileAttributeType) == .typeRegular
+        }
+        guard isRegularFile(scriptURL(for: script.id)) else { return false }
+        if case .newFile(let menu) = entry,
+           case .newFileTemplate(_, let id) = script.source,
+           let template = menu.templates.first(where: { $0.id == id }), template.creationMode == .copyTemplate {
+            return isRegularFile(scriptsDirectory.appendingPathComponent(
+                NewFileScriptBuilder.templateResourceName(for: script.id, fileExtension: template.fileExtension)
+            ))
+        }
+        return true
     }
 
     private func publishArtifacts(
@@ -406,11 +445,11 @@ final class ScriptInstallerService {
     private func persistRefreshedNewFileTemplateFingerprints(
         _ refreshedEntries: [MenuEntry],
         hadSavedEntriesData: Bool
-    ) {
+    ) throws {
         if hadSavedEntriesData || configService.hasSavedEntriesData {
-            configService.mergeNewFileTemplateFingerprints(from: refreshedEntries)
+            try configService.mergeNewFileTemplateFingerprintsOrThrow(from: refreshedEntries)
         } else {
-            configService.saveEntries(refreshedEntries)
+            try configService.saveEntriesOrThrow(refreshedEntries)
         }
     }
 

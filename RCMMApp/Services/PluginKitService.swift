@@ -70,8 +70,33 @@ enum PluginKitService {
 
     static func activateCurrent(
         extensionBundleID: String = RuntimeConfiguration.finderExtensionBundleID,
+        currentExtensionPath: String? = PluginKitService.currentExtensionPath(),
         commandRunner: SystemCommandRunning = SystemCommandRunner()
     ) throws {
+        guard let currentExtensionPath else {
+            throw activationError("当前应用中的 Finder 扩展不存在，请重新安装 rcmm。")
+        }
+
+        _ = try runPluginKitCommand(
+            arguments: ["-a", currentExtensionPath],
+            commandRunner: commandRunner
+        )
+        try runPluginKitElection("use", bundleID: extensionBundleID, commandRunner: commandRunner)
+
+        let currentOutput = try runPluginKitCommand(
+            arguments: ["-m", "-ADv", "-i", extensionBundleID],
+            commandRunner: commandRunner
+        )
+        let currentReport = ExtensionInstallHealthResolver.resolve(
+            currentExtensionPath: currentExtensionPath,
+            currentProcessExtensionEnabled: false,
+            pluginKitOutput: currentOutput
+        )
+        guard currentReport.status == .enabled else {
+            throw activationError("系统尚未启用当前安装版扩展。请在系统设置中检查；若列表中没有 rcmm，请重新安装带完整签名的应用。")
+        }
+
+        // Only disable the other build after confirming that this installation is usable.
         if let siblingBundleID = RuntimeConfiguration.siblingFinderExtensionBundleID(
             for: extensionBundleID
         ) {
@@ -80,13 +105,15 @@ enum PluginKitService {
                 bundleID: siblingBundleID,
                 commandRunner: commandRunner
             )
+            let siblingOutput = try runPluginKitCommand(
+                arguments: ["-m", "-ADv", "-i", siblingBundleID],
+                commandRunner: commandRunner
+            )
+            guard ExtensionInstallHealthResolver.enabledExtensionPaths(from: siblingOutput).isEmpty else {
+                throw activationError("另一构建版本的扩展仍处于启用状态，请在系统设置中停用后重试。")
+            }
         }
 
-        try runPluginKitElection(
-            "use",
-            bundleID: extensionBundleID,
-            commandRunner: commandRunner
-        )
         try restartFinder(commandRunner: commandRunner)
     }
 
@@ -230,9 +257,23 @@ enum PluginKitService {
         bundleID: String,
         commandRunner: SystemCommandRunning
     ) throws {
+        _ = try runPluginKitCommand(
+            arguments: ["-e", election, "-i", bundleID],
+            commandRunner: commandRunner
+        )
+    }
+
+    private static func activationError(_ message: String) -> NSError {
+        NSError(domain: "PluginKitService", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
+    }
+
+    private static func runPluginKitCommand(
+        arguments: [String],
+        commandRunner: SystemCommandRunning
+    ) throws -> String {
         let result = try commandRunner.run(
             executable: pluginKitExecutable,
-            arguments: ["-e", election, "-i", bundleID]
+            arguments: arguments
         )
 
         guard result.terminationStatus == 0 else {
@@ -246,5 +287,6 @@ enum PluginKitService {
                 userInfo: [NSLocalizedDescriptionKey: failureReason]
             )
         }
+        return result.stdout
     }
 }

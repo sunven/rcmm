@@ -2,16 +2,12 @@ import Foundation
 import Testing
 @testable import RCMMShared
 
-/// 第①步的等价性网：这些 golden 是在合并之前、从 `MenuEntryScriptPolicy` 与三个校验器
-/// 身上录下来的。它们守着「结构搬迁没有改变行为」这一条。
-///
-/// fingerprint 是其中最要命的部分 —— 它一变，全部 `.scpt` 会重编，已经发出的 Finder 菜单
-/// 会因 tag 失配而集体点不动，而且没有任何编译错误会提醒你。
-///
-/// 第②步会有意改变行为（统一状态阶梯、新增 applicationMissing），届时按 ADR-0006 删除本文件。
+/// 固定语料校验发布门的行为与脚本指纹。
+/// 安全修复有意升级 custom-v3 / composite-v4 / new-file-v2，强制替换旧脚本；
+/// 除指纹外，本轮 golden 的可执行性、问题列表与目标策略保持不变。
 @Suite("MenuEntryEvaluator golden 等价性")
 struct MenuEntryEvaluatorGoldenTests {
-    @Test("configurationOnly 下的输出与合并前逐位相同", arguments: MenuEntryCorpus.all)
+    @Test("configurationOnly 下的输出符合版本化基线", arguments: MenuEntryCorpus.all)
     func configurationOnlyMatchesGolden(named name: String, entry: MenuEntry) {
         let rendered = Self.render(
             MenuEntryEvaluator.evaluate(entry, environment: .configurationOnly)
@@ -99,12 +95,12 @@ struct MenuEntryEvaluatorGoldenTests {
     static let configurationOnlyGolden: [String: String] = [
         "customApp": """
         EXEC true
-        SB 00000000-0000-4000-8000-000000000001 custom Visual Studio Code parent=- fp=83f7849ae82263c6 target=selectedPath steps=[]
+        SB 00000000-0000-4000-8000-000000000001 custom Visual Studio Code parent=- fp=3b37bfb7a955c285 target=selectedPath steps=[]
         """,
 
         "customShell": """
         EXEC true
-        SB 00000000-0000-4000-8000-000000000002 custom Git Pull parent=- fp=e10077e84df7e4a4 target=containingDirectory steps=[]
+        SB 00000000-0000-4000-8000-000000000002 custom Git Pull parent=- fp=b85664df45d3b7bd target=containingDirectory steps=[]
         """,
 
         "customBlankName": """
@@ -114,7 +110,7 @@ struct MenuEntryEvaluatorGoldenTests {
 
         "customWarnings": """
         EXEC true
-        SB 00000000-0000-4000-8000-000000000004 custom Danger parent=- fp=e67a390d872e6a52 target=containingDirectory steps=[]
+        SB 00000000-0000-4000-8000-000000000004 custom Danger parent=- fp=c031d92ddfe522b1 target=containingDirectory steps=[]
         ISSUE unsupportedPlaceholder warning child=- detail={path}
         ISSUE dangerousCommandPattern warning child=- detail=rm -rf
         ISSUE dangerousCommandPattern warning child=- detail=sudo
@@ -126,12 +122,12 @@ struct MenuEntryEvaluatorGoldenTests {
 
         "compositeValid": """
         EXEC true
-        SB 00000000-0000-4000-8000-000000000101 composite 编辑器 + 终端 parent=- fp=eba53b8490045bb6 target=selectedPath steps=[00000000-0000-4000-8000-000000000111,00000000-0000-4000-8000-000000000112]
+        SB 00000000-0000-4000-8000-000000000101 composite 编辑器 + 终端 parent=- fp=f1473b4250df26f3 target=selectedPath steps=[00000000-0000-4000-8000-000000000111,00000000-0000-4000-8000-000000000112]
         """,
 
         "compositePartial": """
         EXEC true
-        SB 00000000-0000-4000-8000-000000000102 composite 部分可用 parent=- fp=c6c8f906de2f4c9e target=selectedPath steps=[00000000-0000-4000-8000-000000000121]
+        SB 00000000-0000-4000-8000-000000000102 composite 部分可用 parent=- fp=b0a4f0a3ae1e1e93 target=selectedPath steps=[00000000-0000-4000-8000-000000000121]
         ISSUE appStepMissingAppPlaceholder error child=00000000-0000-4000-8000-000000000122 detail=-
         """,
 
@@ -149,13 +145,13 @@ struct MenuEntryEvaluatorGoldenTests {
 
         "newFileValid": """
         EXEC true
-        SB 00000000-0000-4000-8000-000000000201.00000000-0000-4000-8000-000000000211 newFileTemplate txt parent=新建 fp=2df5e9d9709b3499 target=containingDirectory steps=[]
-        SB 00000000-0000-4000-8000-000000000201.00000000-0000-4000-8000-000000000212 newFileTemplate md parent=新建 fp=2e7bb29859c2b338 target=containingDirectory steps=[]
+        SB 00000000-0000-4000-8000-000000000201.00000000-0000-4000-8000-000000000211 newFileTemplate txt parent=新建 fp=97add9cdd08e06a0 target=containingDirectory steps=[]
+        SB 00000000-0000-4000-8000-000000000201.00000000-0000-4000-8000-000000000212 newFileTemplate md parent=新建 fp=9f987eed2f20a443 target=containingDirectory steps=[]
         """,
 
         "newFileMissingTemplateFile": """
         EXEC true
-        SB 00000000-0000-4000-8000-000000000202.00000000-0000-4000-8000-000000000221 newFileTemplate docx parent=复制模板 fp=ed3fcc2c873388dc target=containingDirectory steps=[]
+        SB 00000000-0000-4000-8000-000000000202.00000000-0000-4000-8000-000000000221 newFileTemplate docx parent=复制模板 fp=b6b7b64121c5e6ab target=containingDirectory steps=[]
         """,
 
         "newFileDuplicateNames": """

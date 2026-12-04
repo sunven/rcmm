@@ -27,7 +27,7 @@ struct NormalPopoverView: View {
                 Text("\(configStore.menuEntries.count) 个菜单项 · \(enabledCount) 个启用")
                     .font(RCMMFont.caption)
                     .monospacedDigit()
-                    .foregroundStyle(RCMMColor.textMuted)
+                    .foregroundStyle(.secondary)
                     .padding(.leading, 22)
             }
 
@@ -96,7 +96,7 @@ struct NormalPopoverView: View {
         HStack(spacing: 8) {
             Image(systemName: systemImage)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(RCMMColor.textMuted)
+                .foregroundStyle(.primary)
                 .frame(width: 16)
 
             Text(title)
@@ -107,7 +107,7 @@ struct NormalPopoverView: View {
 
             Text(shortcut)
                 .font(RCMMFont.caption)
-                .foregroundStyle(RCMMColor.textFaint)
+                .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

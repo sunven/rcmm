@@ -11,21 +11,21 @@ struct CommandMappingServiceTests {
     func kittyCommand() {
         let command = CommandMappingService.command(for: "net.kovidgoyal.kitty")
         #expect(command != nil)
-        #expect(command == "/Applications/kitty.app/Contents/MacOS/kitty --single-instance --directory {path}")
+        #expect(command == "{app}/Contents/MacOS/kitty --single-instance --directory {path}")
     }
 
     @Test("Alacritty bundleId 返回正确命令")
     func alacrittyCommand() {
         let command = CommandMappingService.command(for: "org.alacritty")
         #expect(command != nil)
-        #expect(command == "/Applications/Alacritty.app/Contents/MacOS/alacritty --working-directory {path}")
+        #expect(command == "{app}/Contents/MacOS/alacritty --working-directory {path}")
     }
 
     @Test("WezTerm bundleId 返回正确命令")
     func weztermCommand() {
         let command = CommandMappingService.command(for: "com.github.wez.wezterm")
         #expect(command != nil)
-        #expect(command == "/Applications/WezTerm.app/Contents/MacOS/wezterm start --cwd {path}")
+        #expect(command == "{app}/Contents/MacOS/wezterm start --cwd {path}")
     }
 
     @Test("未知 bundleId 返回 nil")
